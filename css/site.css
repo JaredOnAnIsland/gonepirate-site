@@ -133,6 +133,15 @@ details p { margin: 0.7em 0 0; color: var(--parchment-2); }
 .site-foot a { color: var(--parchment-2); }
 .site-foot .cols { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-bottom: 14px; }
 
+/* Changelog: one block per build, newest first */
+.releases { padding-bottom: 56px; }
+.release { border-top: 1px solid var(--line); padding: 28px 0 8px; scroll-margin-top: 70px; }
+.release h2 { margin-bottom: 0.1em; }
+.release .when { font-family: var(--display); color: var(--brass-2); font-size: 1.15rem; margin: 0 0 1em; }
+.release h3 { margin: 1.1em 0 0.4em; }
+.release ul { padding-left: 1.2em; margin: 0 0 1em; }
+.release li { margin-bottom: 0.45em; color: var(--parchment-2); }
+
 .page-head { padding: 56px 0 24px; }
 .prose { max-width: 70ch; }
 
