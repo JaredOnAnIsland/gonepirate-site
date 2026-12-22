@@ -1,0 +1,119 @@
+/* The Living Pirate Atlas. Used by atlas.html only, on top of site.css. */
+[hidden] { display: none !important; }
+.atlas-head { padding-top: 22px; padding-bottom: 14px; }
+.atlas-head h1 { font-size: clamp(1.9rem, 5.4vw, 2.9rem); margin-bottom: 0.15em; }
+.atlas-head p { margin: 0; color: var(--parchment-2); max-width: 78ch; }
+
+#atlas-app { position: relative; }
+#chart { position: relative; height: clamp(340px, calc(100vh - 408px), 860px); height: clamp(340px, calc(100svh - 408px), 860px); background: #e7d8b6; overflow: hidden; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+#chart:focus-visible { outline: 3px solid var(--rust); outline-offset: -4px; }
+#chart canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#chart-over { touch-action: none; cursor: grab; }
+#loading { position: absolute; inset: 0; display: grid; place-items: center; color: #33261a; font-family: var(--display); font-size: 1.3rem; margin: 0; }
+
+.seas { position: absolute; z-index: 1; left: 26px; top: 26px; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 90px); }
+.seas button, .zoom button { font-family: var(--display); font-size: 1.02rem; line-height: 1.2; color: #33261a; background: rgba(246, 236, 210, 0.93); border: 1px solid #6d4f2a; border-radius: 2px; padding: 8px 12px; min-height: 44px; cursor: pointer; }
+.seas button:hover, .zoom button:hover { background: #fff8e4; }
+.seas button[aria-pressed="true"] { background: #33261a; color: #f6ecd2; }
+.seas .n { display: inline-block; min-width: 1.35em; margin-left: 5px; padding: 0 4px; border-radius: 1em; background: #8c2417; color: #fff; font: 700 0.76rem/1.5 var(--body); text-align: center; }
+.zoom { position: absolute; left: 26px; bottom: 28px; display: grid; gap: 5px; }
+.zoom button { width: 44px; min-height: 44px; padding: 0; font-size: 1.5rem; }
+#chart button:focus-visible, #story a:focus-visible, #story h2:focus-visible { outline: 3px solid #8c2417; outline-offset: 2px; }
+
+/* The story: a side sheet on a wide screen, under the chart on a phone */
+#story { position: absolute; z-index: 2; right: 26px; top: 26px; bottom: 26px; height: fit-content; max-height: calc(100% - 52px); width: min(370px, 42%); overflow: auto; overscroll-behavior: contain; background: #f6ecd2; color: #2a2216; border: 1px solid #6d4f2a; outline: 1px solid #6d4f2a; outline-offset: -6px; box-shadow: 0 6px 24px rgba(40, 24, 8, 0.4); padding: 18px 22px 16px; font-size: 1rem; line-height: 1.55; }
+#story h2 { color: #2a2216; font-size: 1.6rem; margin: 0 0 0.1em; }
+#story p { margin: 0 0 0.75em; }
+#story a { color: #7a2114; }
+#story .story-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+#story .kick { margin: 0 0 2px; color: #7a2114; font-family: var(--display); font-size: 1.05rem; }
+#story .when { font-family: var(--display); font-size: 1.1rem; color: #5a4526; }
+#story .x { border: 0; background: none; color: #2a2216; font: 1.7rem/1 var(--body); width: 44px; height: 44px; margin: -10px -12px 0 0; cursor: pointer; flex: none; }
+#story .src { font-size: 0.92rem; color: #5a4526; margin-bottom: 0.4em; }
+#story .link { border: 0; background: none; padding: 6px 0; min-height: 44px; color: #7a2114; font: inherit; font-size: 0.92rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.hands { list-style: none; margin: 0 0 0.8em; padding: 0; font-size: 0.95rem; line-height: 1.4; }
+.hands li { display: grid; grid-template-columns: 3.9em 14px 1fr; gap: 8px; padding: 11px 0; border-top: 1px solid rgba(109, 79, 42, 0.3); align-items: baseline; }
+.hands .yr { border: 0; background: none; padding: 0; color: #7a2114; font: inherit; text-align: left; }
+.hands button.yr { min-height: 44px; margin: -12px 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.hands li.now { font-weight: 700; }
+.sw { display: inline-block; width: 13px; height: 13px; border-radius: 50%; border: 1px solid #1c140c; flex: none; }
+
+/* The helm: year, play, slider */
+.helm { background: var(--ink-2); border-bottom: 1px solid var(--line); padding: 10px 0 12px; position: relative; }
+.helm-in { max-width: 1400px; margin: 0 auto; padding: 0 26px; }
+.helm-top { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
+#year-now { font-family: var(--display); font-size: 3.1rem; line-height: 1; min-width: 2.35em; color: var(--brass-2); font-variant-numeric: lining-nums; }
+.helm button { font-family: var(--display); font-size: 1.08rem; line-height: 1.2; min-height: 44px; min-width: 44px; padding: 8px 14px; color: var(--parchment); background: transparent; border: 1px solid var(--brass); border-radius: 3px; cursor: pointer; }
+.helm button:hover { background: var(--ink-3); }
+/* the display face has old-style figures: its 1 reads as a small I */
+.helm #y-back, .helm #y-on { font-family: var(--body); }
+.helm #play { min-width: 6em; background: var(--brass-2); color: var(--ink); }
+.helm #play:hover { background: #f1d092; }
+#ticker { flex: 1 1 260px; margin: 0; color: var(--parchment); font-family: var(--display); font-size: 1.2rem; line-height: 1.25; min-height: 1.25em; }
+#strip { display: block; width: 100%; height: 66px; margin-top: 8px; cursor: pointer; }
+#year { display: block; width: 100%; height: 44px; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; }
+#year::-webkit-slider-runnable-track { height: 4px; background: var(--brass); border-radius: 2px; }
+#year::-moz-range-track { height: 4px; background: var(--brass); border-radius: 2px; }
+#year::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10px; border-radius: 50%; background: var(--parchment); border: 3px solid var(--rust); }
+#year::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--parchment); border: 3px solid var(--rust); }
+.keys { color: var(--parchment-dim); font-size: 0.92rem; margin: 6px 0 0; }
+
+/* The year in words */
+.year-words { padding-top: 40px; padding-bottom: 36px; }
+#this-year { display: grid; gap: 8px 34px; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); align-items: start; }
+.grp h3 { margin: 0.6em 0 0.3em; }
+.grp ul, #port-list { list-style: none; margin: 0; padding: 0; }
+.row { min-height: 44px; display: flex; gap: 11px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); color: var(--parchment); font: inherit; padding: 9px 4px; cursor: pointer; }
+.row:hover { background: var(--ink-3); }
+.row b { display: block; font-weight: 400; line-height: 1.4; }
+.row i { display: block; font-style: normal; font-size: 0.93rem; line-height: 1.4; color: var(--parchment-dim); }
+.ico { width: 26px; height: 26px; flex: none; }
+#port-list { columns: 3 250px; column-gap: 34px; }
+#port-list li { break-inside: avoid; }
+.quiet { color: var(--parchment-2); }
+
+.legend ul { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0 0 1em; padding: 0; color: var(--parchment-2); }
+.legend li { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Everything in the atlas as plain text; works without script */
+#almanac details { padding: 10px 0; }
+#almanac article { padding: 14px 0 2px; border-top: 1px solid var(--line); margin-top: 14px; max-width: 74ch; }
+#almanac h4 { font-family: var(--display); font-weight: 400; font-size: 1.2rem; margin: 0 0 0.15em; }
+#almanac article p { margin: 0 0 0.5em; }
+#almanac .when { color: var(--parchment-dim); }
+.notes li { margin-bottom: 0.6em; }
+
+@media (max-width: 759px) {
+	.atlas-head { padding-top: 16px; padding-bottom: 12px; }
+	.atlas-head p { font-size: 1rem; line-height: 1.45; } .atlas-head .more { display: none; }
+	#chart { height: clamp(290px, 41vh, 560px); height: clamp(290px, 41svh, 560px); overflow: visible; }
+	/* the seas sit in a row over the chart, not on it */
+	.seas { position: static; max-width: none; padding: 9px 14px; background: var(--ink-2); border-top: 1px solid var(--line); gap: 6px; }
+	.seas button { flex: 1 1 auto; font-size: 0.98rem; padding: 7px 8px; min-height: 44px; color: var(--parchment); background: transparent; border-color: var(--brass); }
+	.seas button:hover { background: var(--ink-3); }
+	.seas button[aria-pressed="true"] { background: var(--parchment); color: var(--ink); }
+	.nav { gap: 4px 8px; } .nav a { font-size: 0.93rem; }
+	.zoom { left: 18px; bottom: 19px; }
+	.zoom button { background: rgba(246, 236, 210, 0.93); }
+	#story { left: 0; right: 0; width: auto; top: auto; bottom: 0; transform: translateY(0); max-height: 62%; border-left: 0; border-right: 0; outline: 0; padding: 14px 18px 12px; box-shadow: 0 -6px 18px rgba(40, 24, 8, 0.35); }
+	#story h2 { font-size: 1.4rem; }
+	/* the slider comes straight after the year, where a thumb finds it without scrolling */
+	.helm { padding-top: 4px; }
+	.helm-in { padding: 0 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+	.helm-top { display: contents; }
+	#year-now { order: 1; font-size: 2.5rem; min-width: 2.2em; flex: 0 0 auto; }
+	#ticker { order: 2; flex: 1 1 0; font-size: 1.05rem; line-height: 1.2; height: 2.4em; overflow: hidden; display: flex; align-items: center; }
+	#strip { order: 3; }
+	#year { order: 4; }
+	.helm button { order: 6; flex: 1 1 20%; margin-top: 8px; }
+	.helm #play { order: 5; }
+	.helm button { padding: 8px 10px; font-size: 1rem; }
+	.helm #play { min-width: 5em; flex: 1 1 100%; margin-top: 2px; }
+	#strip { height: 54px; margin-top: 0; }
+	.keys { display: none; }
+}
+@media (max-width: 380px) { .helm .long { display: none; } .nav { gap: 4px 7px; } .nav a { font-size: 0.86rem; } }
+/* finger-sized targets, without moving the lines round them */
+#main summary { min-height: 44px; display: list-item; padding-top: 9px; padding-bottom: 9px; box-sizing: border-box; }
+.nav a { display: inline-block; padding-top: 10px; padding-bottom: 10px; margin: -7px 0; min-width: 44px; text-align: center; }
+.site-foot .cols a { display: inline-block; padding: 10px 0; margin: -6px 0; min-width: 44px; }
