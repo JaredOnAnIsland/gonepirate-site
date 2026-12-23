@@ -833,8 +833,8 @@
     <svg viewBox="0 0 24 24"><path d="M3 9V15H7L12 20V4L7 9Z" fill="#f6ecd6" /><path class="waves" d="M16 8.5A5 5 0 0 1 16 15.5M18.5 5.5A9 9 0 0 1 18.5 18.5" /></svg>
   </button>
   <div role="status" id="status"></div>
-  <script src="./host.js?v=abccc884a4"></script>
-  <script src="./game.js?v=9aaa0417cb"></script>
+  <script src="./host.js?v=3e8c32679f"></script>
+  <script src="./game.js?v=a2c95893d1"></script>
   <script>
     // Rules, camera and every pixel of the world are in Rust and WGSL. This page passes in
     // keys, touches, frames and saves, makes the sounds, and shows the dials.
@@ -1060,10 +1060,12 @@
       await wasm_bindgen({ module_or_path: await gemroom.asset("./game.wasm") });
       for (const file of await Promise.all(art)) wasm_bindgen.stock(new Uint8Array(file));
       const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // Phones and tablets draw less, so that the fight stays smooth.
+      const phone = matchMedia("(pointer: coarse)").matches;
       const testing = !!window.gemroomTest;
       let game;
       try {
-        game = await wasm_bindgen.App.start(canvas, calm, testing ? 7 : (Math.random() * 1e9) >>> 0);
+        game = await wasm_bindgen.App.start(canvas, calm, testing ? 7 : (Math.random() * 1e9) >>> 0, phone);
       } catch (error) {
         // Not a crash: this browser or GPU has no WebGPU.
         console.warn(error);
@@ -1501,30 +1503,42 @@
         },
       });
 
-      // A slow computer draws fewer pixels; the fight itself never slows.
+      // A slow device draws fewer pixels; the fight itself never slows. What counts is the time
+      // between pictures really drawn: a busy graphics chip skips some while the browser ticks on.
       let share = 1;
-      let slow = 0;
-      let before = 0;
-      function pace(now) {
-        const took = now - before;
-        before = now;
-        if (took > 200) return;
-        slow = slow * 0.97 + took * 0.03;
-        if (slow > 24 && share > 0.5) {
-          share *= 0.8;
-          slow = 0;
-          resize();
-        }
+      let last = 0;
+      let turns = 0;
+      let took = 0;
+      let drawn = 0;
+      let first = 0;
+      let settled = false;
+      function pace(now, drew) {
+        const step = now - last;
+        last = now;
+        if (step > 200) return (turns = took = drawn = 0);
+        turns++;
+        took += step;
+        drawn += drew;
+        if (turns < 45) return;
+        const each = took / Math.max(drawn, 1);
+        turns = took = drawn = 0;
+        if (share === 1) first = each;
+        if (settled || each < 21 || share < 0.55) return;
+        // Fewer pixels did not help, as when a phone saving power holds every page to 30 a second.
+        if (share < 0.75 && each > first * 0.93) {
+          settled = true;
+          share = 0.9;
+        } else share *= 0.84;
+        resize();
       }
       function resize() {
-        const scale = share * Math.min(devicePixelRatio, 2, Math.sqrt(3.7e6 / (innerWidth * innerHeight)));
+        const scale = share * Math.min(devicePixelRatio, phone ? 1.6 : 2, Math.sqrt(3.7e6 / (innerWidth * innerHeight)));
         canvas.width = innerWidth * scale;
         canvas.height = innerHeight * scale;
         game.resize(canvas.width, canvas.height);
       }
       function frame(now) {
-        pace(now);
-        game.frame(now);
+        pace(now, game.frame(now));
         sound.play(game.heard());
         dials();
         sound.weather(h[56], h[57]);

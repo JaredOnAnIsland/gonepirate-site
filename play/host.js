@@ -3,7 +3,7 @@
 // The save stays in this browser (localStorage) and is never sent anywhere.
 (() => {
   const KEY = "gonepirate.play";
-  const SIZES = {"game.wasm": 2315421, "face.png": 266226, "lines.png": 516811, "mask.png": 55331, "skin.png": 305401, "hair.png": 328854, "cloth.png": 536898};
+  const SIZES = {"game.wasm": 2334056, "face.png": 266226, "lines.png": 516811, "mask.png": 55331, "skin.png": 305401, "hair.png": 328854, "cloth.png": 536898};
   const all = Object.values(SIZES).reduce((a, b) => a + b, 0);
   let got = 0;
   let can = false;
@@ -15,7 +15,7 @@
   window.gemroom = Object.freeze({
     async asset(path) {
       const name = path.replace("./", "");
-      const answer = await fetch(path + "?v=9aaa0417cb");
+      const answer = await fetch(path + "?v=a2c95893d1");
       if (!answer.ok) throw new Error("Could not load " + name);
       const bytes = new Uint8Array(SIZES[name]);
       const reader = answer.body.getReader();
