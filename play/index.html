@@ -1,0 +1,1558 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Gone Pirate: play a sea battle in your browser</title>
+  <meta name="description" content="A free sea battle game for your browser. Sail, fire broadsides, board enemy ships and buy bigger ones." />
+  <link rel="canonical" href="https://gonepirate.com/play/" />
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Gone Pirate" />
+  <meta property="og:title" content="Gone Pirate: play a sea battle in your browser" />
+  <meta property="og:description" content="Free, nothing to install. Sail, fire broadsides, board enemy ships and buy bigger ones." />
+  <meta property="og:url" content="https://gonepirate.com/play/" />
+  <meta property="og:image" content="https://gonepirate.com/img/play.jpg" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="720" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#0c1620" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      overflow: hidden;
+      color: #f6ecd6;
+      background: #14202a;
+      font: 600 clamp(15px, 2.4vmin, 22px)/1.25 Georgia, serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    button {
+      color: inherit;
+      font: inherit;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      touch-action: none;
+      padding: 0;
+    }
+    button:focus-visible {
+      outline: 3px solid #ffd98a;
+      outline-offset: 3px;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    #front {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(7vmin, 60px) 5vmin 9vmin;
+      pointer-events: none;
+      text-shadow: 0 2px 14px #0009;
+    }
+    h1 {
+      margin: 0;
+      font: italic 700 clamp(44px, 13vmin, 130px)/0.95 Georgia, serif;
+      letter-spacing: -0.03em;
+      text-align: center;
+    }
+    #go {
+      pointer-events: auto;
+      min-width: 7em;
+      padding: 0.55em 1.5em;
+      font-size: clamp(22px, 4.6vmin, 42px);
+      background: #14100bcc;
+      border: 2px solid #e2b766;
+      border-radius: 4px;
+    }
+    #sum {
+      flex: 1;
+      font-size: clamp(34px, 9vmin, 84px);
+      font-variant-numeric: tabular-nums;
+      color: #ffd98a;
+    }
+    #hud {
+      visibility: hidden;
+    }
+    .fight #hud {
+      visibility: visible;
+    }
+    .fight #front {
+      display: none;
+    }
+    .bars {
+      position: fixed;
+      display: grid;
+      grid-template-columns: 1.3em 1fr;
+      gap: 5px 7px;
+      align-items: center;
+    }
+    .bars i {
+      display: block;
+      height: 7px;
+      background: #0b0f13a8;
+      border-radius: 2px;
+      overflow: hidden;
+      box-shadow: 0 0 0 1px #0006;
+    }
+    .bars b {
+      display: block;
+      height: 100%;
+      width: 100%;
+      background: #f1e3c4;
+      transform-origin: 0 0;
+    }
+    .bars b.low {
+      background: #e2553b;
+    }
+    .bars svg {
+      height: 1.25em;
+      fill: #f1e3c4;
+      filter: drop-shadow(0 1px 2px #000a);
+    }
+    #foe {
+      top: max(16px, env(safe-area-inset-top));
+      left: 50%;
+      width: min(38vw, 260px);
+      margin-left: calc(min(38vw, 260px) / -2);
+    }
+    #mine {
+      bottom: 34px;
+      right: calc(50% + 96px);
+      width: 150px;
+    }
+    #dial {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      width: 160px;
+      height: 160px;
+      margin-left: -80px;
+    }
+    #shots {
+      position: fixed;
+      left: calc(50% + 96px);
+      bottom: 30px;
+      display: flex;
+      gap: 9px;
+    }
+    #shots button {
+      width: 50px;
+      height: 50px;
+      padding: 8px;
+      background: #0d1216a8;
+      border: 2px solid transparent;
+      border-radius: 50%;
+      position: relative;
+    }
+    #shots svg {
+      fill: #cfc4ab;
+      stroke: #cfc4ab;
+    }
+    #shots [aria-pressed="true"] {
+      border-color: #ffd98a;
+    }
+    #shots [aria-pressed="true"] svg {
+      fill: #ffe3a3;
+      stroke: #ffe3a3;
+    }
+    #name {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      right: 16px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      pointer-events: none;
+      filter: drop-shadow(0 1px 4px #000b);
+    }
+    #name svg {
+      width: 34px;
+      height: 34px;
+    }
+    #name img {
+      display: block;
+      width: 128px;
+    }
+    #name span {
+      display: block;
+      margin-top: 1px;
+      font: 700 14.5px/1.1 Georgia, serif;
+      letter-spacing: 0.035em;
+      text-align: right;
+      color: #ffd98a;
+    }
+    #title img {
+      width: min(86vw, 900px, 120vh);
+    }
+    #yard {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 3vmin;
+      pointer-events: auto;
+    }
+    #fleet {
+      display: flex;
+      gap: 8px;
+    }
+    #fleet button {
+      display: grid;
+      justify-items: center;
+      min-width: 112px;
+      padding: 7px 8px;
+      background: #14100be6;
+      border: 2px solid #e2b76640;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    #fleet button[aria-pressed="true"] {
+      border-color: #ffd98a;
+      background: #5a3d16d9;
+    }
+    #fleet button:disabled {
+      opacity: 0.5;
+    }
+    #fleet svg {
+      height: 40px;
+      fill: #ecdfc5;
+    }
+    #fleet b {
+      min-height: 1.2em;
+      color: #ffd98a;
+      font-variant-numeric: tabular-nums;
+    }
+    #fresh {
+      margin-top: 10px;
+      padding: 0.4em 1em;
+      pointer-events: auto;
+      background: #14100b99;
+      border-radius: 4px;
+      font-size: 16px;
+    }
+    #yard output {
+      text-shadow: 0 1px 5px #000, 0 0 12px #000b;
+      font-weight: 700;
+      color: #ffd98a;
+      font-size: 1.25em;
+    }
+    #yard output::before {
+      content: "";
+      display: inline-block;
+      width: 0.72em;
+      height: 0.72em;
+      margin-right: 0.35em;
+      border-radius: 50%;
+      background: #e9b84d;
+      box-shadow: inset 0 0 0 2px #a8772a, 0 1px 4px #000a;
+    }
+    #yard div {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+    #yard button {
+      width: clamp(62px, 15vw, 104px);
+      padding: 9px 4px 7px;
+      background: #14100bd9;
+      border: 2px solid #e2b76677;
+      border-radius: 5px;
+      font-size: 15px;
+      line-height: 1.25;
+      text-shadow: none;
+    }
+    #yard button svg {
+      width: 34px;
+      height: 30px;
+      margin: 0 auto 3px;
+      fill: #f1e3c4;
+      stroke: #f1e3c4;
+    }
+    #yard button b {
+      display: block;
+      color: #ffd98a;
+      font-variant-numeric: tabular-nums;
+    }
+    #yard button i {
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+      margin: 3px 0;
+    }
+    #yard button u {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #f1e3c433;
+    }
+    #yard button u.has {
+      background: #ffd98a;
+    }
+    #yard button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    #foe .load {
+      position: absolute;
+      left: calc(100% + 10px);
+      top: 50%;
+      width: 34px;
+      height: 34px;
+      margin-top: -17px;
+      display: flex;
+      gap: 6px;
+    }
+    #foe .load svg {
+      flex: none;
+      width: 30px;
+      height: 30px;
+      fill: #f1e3c4;
+      stroke: #f1e3c4;
+      display: none;
+    }
+    #foe .load svg.on {
+      display: block;
+    }
+    #foe .load svg.warn {
+      fill: #ff6b4a;
+      stroke: #ff6b4a;
+      animation: beat 0.7s infinite alternate;
+    }
+    @keyframes beat {
+      from {
+        transform: scale(0.88);
+      }
+      to {
+        transform: scale(1.12);
+      }
+    }
+    #hook {
+      position: fixed;
+      left: calc(50% + 96px);
+      bottom: 112px;
+      display: none;
+      align-items: center;
+      gap: 9px;
+      height: 50px;
+      padding: 0 16px 0 12px;
+      background: #14100bd9;
+      border: 2px solid #ffd98a;
+      border-radius: 26px;
+      font-size: 19px;
+      font-variant-numeric: tabular-nums;
+    }
+    #hook.on {
+      display: flex;
+    }
+    #hook.hers {
+      border-color: #ff6b4a;
+      background: #5a160cd9;
+      animation: beat 0.35s infinite alternate;
+    }
+    #hook svg {
+      width: 28px;
+      height: 28px;
+      fill: #ffe3a3;
+      stroke: #ffe3a3;
+    }
+    #hook kbd,
+    #blades kbd {
+      left: 50%;
+      top: -13px;
+      transform: translateX(-50%);
+    }
+    #deck {
+      display: none;
+    }
+    .board #front {
+      display: none;
+    }
+    .board #deck {
+      display: block;
+    }
+    .board canvas {
+      cursor: none;
+    }
+    #hurt {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      box-shadow: inset 0 0 22vmin 6vmin #a01408;
+      opacity: 0;
+    }
+    #aim {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 7px;
+      height: 7px;
+      margin: -4px;
+      border-radius: 50%;
+      background: #fff9;
+      box-shadow: 0 0 0 1px #0007;
+      pointer-events: none;
+    }
+    #sides {
+      position: fixed;
+      top: max(16px, env(safe-area-inset-top));
+      left: 50%;
+      width: min(44vw, 380px);
+      transform: translateX(-50%);
+      display: grid;
+      grid-template-columns: 1.6em 1fr 1.6em;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+      font-size: 1.35em;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 1px 6px #000c;
+    }
+    #sides div {
+      display: flex;
+      gap: 3px;
+      height: 13px;
+    }
+    #sides i {
+      flex: 1;
+      border-radius: 2px;
+      background: #0b0f1390;
+      box-shadow: 0 0 0 1px #0006;
+    }
+    #sides i.a {
+      background: #f0a63c;
+    }
+    #sides i.b {
+      background: #6fa2dc;
+    }
+    #life {
+      position: fixed;
+      left: 50%;
+      bottom: 100px;
+      width: 250px;
+      height: 11px;
+      margin-left: -125px;
+      background: #0b0f13b0;
+      border-radius: 3px;
+      box-shadow: 0 0 0 1px #0007;
+      overflow: hidden;
+    }
+    #life b {
+      display: block;
+      height: 100%;
+      background: #f1e3c4;
+      transform-origin: 0 0;
+    }
+    #life b.low {
+      background: #e2553b;
+    }
+    #blades {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 14px;
+    }
+    #blades button {
+      position: relative;
+      width: 62px;
+      height: 62px;
+      padding: 13px;
+      background: #0d1216b0;
+      border-radius: 50%;
+      fill: #f1e3c4;
+      stroke: #f1e3c4;
+    }
+    #blades button.on {
+      background: #ffd98a66;
+    }
+    #blades button:disabled {
+      opacity: 0.35;
+    }
+    #blades em {
+      position: absolute;
+      right: -3px;
+      bottom: -3px;
+      min-width: 23px;
+      font: 700 14px/23px system-ui;
+      color: #1b150d;
+      background: #ffd98a;
+      border-radius: 12px;
+      text-align: center;
+    }
+    .fingers #blades {
+      left: auto;
+      right: 14px;
+      bottom: 22px;
+      transform: none;
+      flex-direction: row-reverse;
+    }
+    .fingers #blades #cut {
+      width: 86px;
+      height: 86px;
+      padding: 18px;
+      margin-top: -24px;
+      background: #7d2014b0;
+    }
+    #stick {
+      position: fixed;
+      width: 110px;
+      height: 110px;
+      margin: -55px;
+      border: 2px solid #f6ecd666;
+      border-radius: 50%;
+      display: none;
+      pointer-events: none;
+    }
+    #stick b {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 46px;
+      height: 46px;
+      margin: -23px;
+      border-radius: 50%;
+      background: #f6ecd688;
+    }
+    #prize {
+      position: fixed;
+      top: max(19px, env(safe-area-inset-top));
+      left: 116px;
+      color: #ffd98a;
+      font-size: 1.35em;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 1px 6px #000a;
+    }
+    #mute {
+      position: fixed;
+      top: 12px;
+      left: 14px;
+      width: 44px;
+      height: 44px;
+      padding: 11px;
+      fill: none;
+      stroke: #f6ecd6;
+      stroke-width: 2;
+      opacity: 0.8;
+    }
+    #eye {
+      position: fixed;
+      top: 12px;
+      left: 62px;
+      width: 44px;
+      height: 44px;
+      padding: 9px;
+      fill: none;
+      stroke: #f6ecd6;
+      stroke-width: 2;
+      opacity: 0.8;
+    }
+    #eye[aria-pressed="true"] {
+      stroke: #ffd98a;
+      opacity: 1;
+    }
+    #eye kbd {
+      left: 50%;
+      bottom: -14px;
+      transform: translateX(-50%);
+    }
+    .conn canvas {
+      cursor: none;
+    }
+    #mute[aria-pressed="true"] .waves {
+      display: none;
+    }
+    kbd {
+      position: absolute;
+      font: 700 12px/20px system-ui;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      text-align: center;
+      color: #1b150d;
+      background: #f3e6c8;
+      border-radius: 4px;
+      box-shadow: 0 2px 0 #9c875c;
+      transition: opacity 0.6s;
+    }
+    kbd.done {
+      opacity: 0;
+    }
+    #shots kbd {
+      left: 50%;
+      top: -24px;
+      transform: translateX(-50%);
+    }
+    .touch {
+      display: none;
+      position: fixed;
+      width: 74px;
+      height: 74px;
+      padding: 19px;
+      background: #0d121680;
+      border-radius: 50%;
+      fill: none;
+      stroke: #f6ecd6;
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .touch.on {
+      background: #ffd98a66;
+    }
+    .fingers .touch {
+      display: block;
+    }
+    .fingers kbd {
+      display: none;
+    }
+    #port {
+      left: 16px;
+      bottom: 24px;
+    }
+    #starboard {
+      left: 100px;
+      bottom: 24px;
+    }
+    #more {
+      right: 16px;
+      bottom: 128px;
+      width: 56px;
+      height: 56px;
+      padding: 14px;
+    }
+    #less {
+      right: 84px;
+      bottom: 128px;
+      width: 56px;
+      height: 56px;
+      padding: 14px;
+    }
+    #fire {
+      right: 16px;
+      bottom: 24px;
+      width: 92px;
+      height: 92px;
+      padding: 20px;
+      background: #7d2014b0;
+    }
+    @media (max-width: 760px) {
+      #name img {
+        width: 84px;
+      }
+      #name svg {
+        width: 24px;
+        height: 24px;
+      }
+      #name span {
+        font-size: 10.5px;
+      }
+      #foe {
+        top: 62px;
+      }
+      #fleet {
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: 372px;
+      }
+      #sides {
+        top: 66px;
+        width: 78vw;
+      }
+      #hook {
+        left: 50%;
+        bottom: 316px;
+        margin-left: -62px;
+      }
+      #life {
+        bottom: 142px;
+      }
+      #dial {
+        width: 112px;
+        height: 112px;
+        margin-left: -56px;
+        bottom: 128px;
+      }
+      #mine {
+        right: auto;
+        left: 16px;
+        bottom: 150px;
+        width: 104px;
+      }
+      #shots {
+        left: 50%;
+        bottom: 252px;
+        transform: translateX(-50%);
+      }
+      #shots button {
+        width: 46px;
+        height: 46px;
+      }
+    }
+    @media (max-height: 460px) {
+      #title img {
+        width: 74vh;
+      }
+      #sum {
+        font-size: 30px;
+      }
+      #front {
+        padding: 12px 5vmin 12px;
+      }
+      .fingers #life {
+        bottom: 18px;
+      }
+      #yard {
+        margin-bottom: 6px;
+        gap: 5px;
+      }
+      #fleet button {
+        padding: 3px 6px;
+        font-size: 12px;
+      }
+      #fleet svg {
+        height: 24px;
+      }
+      #go {
+        padding: 0.3em 1.2em;
+      }
+      #dial {
+        width: 120px;
+        height: 120px;
+        margin-left: -60px;
+        bottom: 6px;
+      }
+    }
+    #status {
+      position: fixed;
+      inset: auto 0 4px;
+      text-align: center;
+      font-size: 0.75em;
+      pointer-events: none;
+    }
+    /* ---- Only on gonepirate.com ---- */
+    #name { color: inherit; text-decoration: none; pointer-events: auto; }
+    #name:hover span { color: #fff; }
+    #name:focus-visible, #full:focus-visible { outline: 3px solid #ffd98a; outline-offset: 4px; }
+    /* A sword cut or a shot at the edge of the screen must not open a page. */
+    .board #name, .conn #name { pointer-events: none; }
+    #full { margin-top: 16px; padding: 0.35em 0.9em; pointer-events: auto; color: #ffd98a; background: #14100b99; border-radius: 4px; font-size: 16px; }
+    #full[hidden] { display: none; }
+    #loading { width: min(60vw, 280px); height: 6px; margin-top: 16px; background: #0009; border-radius: 3px; overflow: hidden; }
+    #loading b { display: block; height: 100%; width: 0; background: #ffd98a; }
+    .sorry #status { inset: auto 0 18vh; padding: 0 24px; font-size: 1.1em; text-shadow: 0 1px 6px #000; }
+    .sorry #loading { display: none; }
+  </style>
+  <canvas aria-hidden="true"></canvas>
+
+  <div id="hud">
+    <div class="bars" id="foe" role="img" aria-label="Enemy ship: hull, sails, crew"></div>
+    <div class="bars" id="mine" role="img" aria-label="Your ship: hull, sails, crew"></div>
+    <button id="dial" aria-label="Fire the guns facing the enemy">
+      <svg viewBox="-100 -100 200 200" aria-hidden="true">
+        <circle r="84" fill="#0d121690" stroke="#f1e3c455" stroke-width="1.5" />
+        <path d="M0-52C15-34 18-8 16 22 15 38 11 48 9 52H-9C-11 48-15 38-16 22-18-8-15-34 0-52Z" fill="#c79a5c" stroke="#2a1a0d" stroke-width="3" />
+        <g fill="none" stroke-width="9">
+          <path d="M-38-46A60 60 0 0 0-38 46" stroke="#0009" />
+          <path d="M38-46A60 60 0 0 1 38 46" stroke="#0009" />
+          <path id="loadL" pathLength="100" stroke-dasharray="100" d="M-38 46A60 60 0 0 1-38-46" />
+          <path id="loadR" pathLength="100" stroke-dasharray="100" d="M38 46A60 60 0 0 0 38-46" />
+        </g>
+        <g id="wind"><path d="M0-74 9-96H3V-112H-3V-96H-9Z" fill="#bfe3f2" stroke="#0a1a24" stroke-width="2" /></g>
+        <g id="at"><path d="M0-97C7-90 7-80 5-71H-5C-7-80-7-90 0-97Z" fill="#e8492f" stroke="#1c0603" stroke-width="2" /></g>
+      </svg>
+      <kbd data-k="fire" style="left: 50%; bottom: -8px; transform: translateX(-50%)">Space</kbd>
+      <kbd data-k="turn" style="left: -8px; top: 26px">A</kbd>
+      <kbd data-k="turn" style="right: -8px; top: 26px">D</kbd>
+    </button>
+    <div id="shots" role="group" aria-label="Shot">
+      <button data-shot="0" aria-label="Round shot: holes the hull" aria-pressed="true">
+        <svg viewBox="0 0 30 30" stroke="none"><circle cx="15" cy="15" r="9" stroke="none" /></svg><kbd data-k="shot">1</kbd>
+      </button>
+      <button data-shot="1" aria-label="Chain shot: brings down masts and sails" aria-pressed="false">
+        <svg viewBox="0 0 30 30"><path d="M6 24 24 6" stroke-width="2.5" stroke-dasharray="4 2" /><circle cx="6" cy="24" r="5" stroke="none" /><circle cx="24" cy="6" r="5" stroke="none" /></svg><kbd data-k="shot">2</kbd>
+      </button>
+      <button data-shot="2" aria-label="Grapeshot: clears the deck of men" aria-pressed="false">
+        <svg viewBox="0 0 30 30" stroke="none"><g stroke="none"><circle cx="15" cy="6" r="4" /><circle cx="8" cy="13" r="4" /><circle cx="22" cy="13" r="4" /><circle cx="15" cy="16" r="4" /><circle cx="10" cy="23" r="4" /><circle cx="20" cy="23" r="4" /></g></svg><kbd data-k="shot">3</kbd>
+      </button>
+    </div>
+    <button id="hook" aria-label="Throw grapnels and board, or cut her lines"><svg viewBox="0 0 30 30"><path d="M15 27V10M15 10C10 12 5 9 4 4M15 10C20 12 25 9 26 4M15 10V3M4 4 3 8M4 4 8 5M26 4 27 8M26 4 22 5" fill="none" stroke-width="2.6" stroke-linecap="round"/><circle cx="15" cy="27" r="2"/></svg><span></span><kbd data-k="hook">E</kbd></button>
+    <output id="prize" aria-label="Prize money"></output>
+    <button id="eye" aria-label="See through the captain's eyes" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12C6 5 18 5 22 12 18 19 6 19 2 12Z" /><circle cx="12" cy="12" r="3" /></svg><kbd data-k="eye">V</kbd></button>
+    <button class="touch" id="port" aria-label="Turn to port"><svg viewBox="0 0 30 30"><path d="M20 4 8 15 20 26" /></svg></button>
+    <button class="touch" id="starboard" aria-label="Turn to starboard"><svg viewBox="0 0 30 30"><path d="M10 4 22 15 10 26" /></svg></button>
+    <button class="touch" id="more" aria-label="More sail"><svg viewBox="0 0 30 30"><path d="M4 20 15 8 26 20" /></svg></button>
+    <button class="touch" id="less" aria-label="Less sail"><svg viewBox="0 0 30 30"><path d="M4 10 15 22 26 10" /></svg></button>
+    <button class="touch" id="fire" aria-label="Fire"><svg viewBox="0 0 30 30"><path d="M15 3V9M15 21V27M3 15H9M21 15H27M7 7 11 11M19 19 23 23M23 7 19 11M11 19 7 23" /></svg></button>
+  </div>
+
+  <div id="deck">
+    <div id="hurt"></div>
+    <div id="aim"></div>
+    <div id="sides" role="img" aria-label="Men standing: ours, theirs"><span></span><div></div><span></span></div>
+    <div id="life" role="img" aria-label="Your health"><b></b></div>
+    <div id="blades">
+      <button id="cut" aria-label="Strike"><svg viewBox="0 0 30 30"><path d="M6 24C15 22 23 14 25 4 17 8 9 15 6 24Z" stroke="none"/><path d="M4 20 11 27M7 23 3 27" fill="none" stroke-width="2.8" stroke-linecap="round"/></svg><kbd data-k="cut">Space</kbd></button>
+      <button id="guard" aria-label="Parry"><svg viewBox="0 0 30 30"><path d="M5 25 25 5M5 5 25 25" fill="none" stroke-width="2.8" stroke-linecap="round"/><path d="M3 20 10 27M27 20 20 27" fill="none" stroke-width="2.4" stroke-linecap="round"/></svg><kbd data-k="guard">Shift</kbd></button>
+      <button id="shoot" aria-label="Pistol"><svg viewBox="0 0 30 30"><path d="M2 9H24V7H28V13H16C14 14 13 16 12 18L10 26C9 28 4 27 4 24L7 15 2 13Z" stroke="none"/></svg><em></em><kbd data-k="shoot">F</kbd></button>
+    </div>
+    <div id="stick"><b></b></div>
+  </div>
+  <a id="name" href="../" target="_blank" rel="noopener" aria-label="Gone Pirate, the full game">
+    <svg viewBox="100 78 280 325" aria-hidden="true"><path d="M110 330H370L331 396H149Z" fill="#c8a259"/><path d="M231 85H250V330H231Z" fill="#e2bd7a"/><path d="M228 150C185 175 162 225 162 278H228Z" fill="#dac8a0"/><path d="M252 110C315 148 343 210 343 278H252Z" fill="#ecdfc5"/></svg>
+    <div><img src="./name.png" alt="Gone Pirate" /><span>Get the full game</span></div>
+  </a>
+  <div id="front">
+    <h1 id="title"><img src="./name.png" alt="Gone Pirate" /></h1>
+    <output id="sum" aria-live="polite"></output>
+    <div id="yard"><output aria-label="Money to spend"></output><section id="fleet" aria-label="Ships"></section><div></div></div>
+    <button id="go" disabled>Play</button>
+    <button id="fresh" hidden>New game</button>
+    <div id="loading" role="progressbar" aria-label="Loading"><b></b></div>
+    <a id="full" href="../" target="_blank" rel="noopener">The full game, for Windows PC</a>
+  </div>
+  <button id="mute" aria-label="Mute" aria-pressed="false">
+    <svg viewBox="0 0 24 24"><path d="M3 9V15H7L12 20V4L7 9Z" fill="#f6ecd6" /><path class="waves" d="M16 8.5A5 5 0 0 1 16 15.5M18.5 5.5A9 9 0 0 1 18.5 18.5" /></svg>
+  </button>
+  <div role="status" id="status"></div>
+  <script src="./host.js?v=abccc884a4"></script>
+  <script src="./game.js?v=9aaa0417cb"></script>
+  <script>
+    // Rules, camera and every pixel of the world are in Rust and WGSL. This page passes in
+    // keys, touches, frames and saves, makes the sounds, and shows the dials.
+    const $ = (q) => document.querySelector(q);
+
+    // ---- Sound, all made here from noise and tones ----
+    const sound = (() => {
+      let ctx, out, hiss, seaGain, rainGain;
+      let muted = false;
+      function wake() {
+        if (ctx) return void (ctx.state === "suspended" && ctx.resume().catch(() => {}));
+        ctx = new AudioContext();
+        out = ctx.createGain();
+        const squeeze = ctx.createDynamicsCompressor();
+        out.gain.value = muted ? 0 : 0.8;
+        out.connect(squeeze).connect(ctx.destination);
+        hiss = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+        const data = hiss.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        // The sea and the wind in the rigging, slowly breathing.
+        seaGain = ctx.createGain();
+        seaGain.gain.value = 0.5;
+        seaGain.connect(out);
+        // Rain on the deck, silent until it falls.
+        rainGain = ctx.createGain();
+        rainGain.gain.value = 0;
+        rainGain.connect(out);
+        for (const [type, freq, level] of [["highpass", 2600, 0.055], ["bandpass", 900, 0.05]]) {
+          const s = ctx.createBufferSource();
+          s.buffer = hiss;
+          s.loop = true;
+          const f = ctx.createBiquadFilter();
+          f.type = type;
+          f.frequency.value = freq;
+          const g = ctx.createGain();
+          g.gain.value = level;
+          s.connect(f).connect(g).connect(rainGain);
+          s.start();
+        }
+        for (const [type, freq, q, level, rate] of [
+          ["lowpass", 420, 0.3, 0.16, 0.13],
+          ["bandpass", 1500, 0.8, 0.02, 0.21],
+          ["bandpass", 620, 5, 0.022, 0.07],
+        ]) {
+          const s = ctx.createBufferSource();
+          s.buffer = hiss;
+          s.loop = true;
+          s.playbackRate.value = 0.7 + rate;
+          const f = ctx.createBiquadFilter();
+          f.type = type;
+          f.frequency.value = freq;
+          f.Q.value = q;
+          const g = ctx.createGain();
+          g.gain.value = level;
+          const slow = ctx.createOscillator();
+          slow.frequency.value = rate;
+          const deep = ctx.createGain();
+          deep.gain.value = level * 0.55;
+          slow.connect(deep).connect(g.gain);
+          s.connect(f).connect(g).connect(seaGain);
+          s.start();
+          slow.start();
+        }
+      }
+      function burst(at, pan, { type = "lowpass", from, to, long, level, q = 0.7 }) {
+        const s = ctx.createBufferSource();
+        s.buffer = hiss;
+        const f = ctx.createBiquadFilter();
+        f.type = type;
+        f.Q.value = q;
+        f.frequency.setValueAtTime(from, at);
+        f.frequency.exponentialRampToValueAtTime(to, at + long);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(level, at + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + long);
+        const p = ctx.createStereoPanner();
+        p.pan.value = pan * 0.7;
+        s.connect(f).connect(g).connect(p).connect(out);
+        s.start(at, Math.random() * 1.5, long + 0.05);
+      }
+      function thump(at, from, to, long, level) {
+        const o = ctx.createOscillator();
+        o.frequency.setValueAtTime(from, at);
+        o.frequency.exponentialRampToValueAtTime(to, at + long);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(level, at);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + long);
+        o.connect(g).connect(out);
+        o.start(at);
+        o.stop(at + long + 0.02);
+      }
+      function bell(at, freq, level) {
+        for (const [k, a, long] of [[1, 1, 1.8], [2.01, 0.5, 1.2], [2.98, 0.3, 0.8], [4.2, 0.18, 0.5]]) {
+          const o = ctx.createOscillator();
+          o.frequency.value = freq * k;
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(level * a, at);
+          g.gain.exponentialRampToValueAtTime(0.0001, at + long);
+          o.connect(g).connect(out);
+          o.start(at);
+          o.stop(at + long);
+        }
+      }
+      // Rain and wind follow the weather.
+      function weather(rain, blow) {
+        if (!ctx) return;
+        rainGain.gain.setTargetAtTime(rain, ctx.currentTime, 0.4);
+        seaGain.gain.setTargetAtTime(0.3 + 0.75 * blow, ctx.currentTime, 0.4);
+      }
+      const counts = {};
+      let lastSound = null;
+      function play(list) {
+        if (!ctx || ctx.state !== "running") return;
+        const now = ctx.currentTime;
+        for (let i = 0; i < list.length; i += 3) {
+          const [kind, near, pan] = [list[i], list[i + 1], list[i + 2]];
+          // No more than a few copies of one sound at a time.
+          if ((counts[kind] ?? 0) > now - 0.035) continue;
+          counts[kind] = now;
+          lastSound = kind;
+          const v = 0.93 + Math.random() * 0.14;
+          if (kind === 0) {
+            burst(now, pan, { from: 2600 * v * (0.35 + near), to: 70, long: 1.5, level: 0.9 * near });
+            burst(now, pan, { type: "highpass", from: 1800, to: 900, long: 0.07, level: 0.35 * near });
+            thump(now, 105 * v, 34, 0.5, 0.9 * near);
+          } else if (kind === 1) burst(now, pan, { type: "bandpass", from: 1500 * v, to: 420, long: 0.6, level: 0.3 * near });
+          else if (kind === 2 || kind === 3) {
+            burst(now, pan, { type: "bandpass", from: 1100 * v, to: 260, long: 0.28, level: 0.9 * near, q: 1.4 });
+            burst(now + 0.03, pan, { type: "bandpass", from: 2700 * v, to: 1300, long: 0.12, level: 0.35 * near, q: 3 });
+            thump(now, 150 * v, 60, 0.18, (kind === 3 ? 0.8 : 0.45) * near);
+          } else if (kind === 4) burst(now, pan, { type: "bandpass", from: 3000 * v, to: 900, long: 0.13, level: 0.22 * near, q: 1.2 });
+          else if (kind === 5) {
+            for (let k = 0; k < 6; k++)
+              burst(now + k * 0.13 + Math.random() * 0.08, pan, { type: "bandpass", from: 1700 - k * 170, to: 300, long: 0.22, level: 0.6 * near, q: 2.5 });
+            burst(now + 1.3, pan, { from: 1600, to: 120, long: 1.1, level: 0.6 * near });
+          } else if (kind === 6) [0, 0.9, 1.8].forEach((t) => bell(now + t, 330, 0.16));
+          else if (kind === 16) {
+            // Thunder: a crack, then it rolls away.
+            burst(now, pan, { from: 3200, to: 160, long: 0.5, level: 0.45 });
+            for (let k = 0; k < 6; k++) burst(now + 0.15 + k * 0.42 + Math.random() * 0.2, pan, { from: 260, to: 45, long: 1.5, level: 0.75 / (1 + k * 0.45) });
+          } else if (kind === 8) burst(now, pan, { type: "bandpass", from: 700 * v, to: 2600, long: 0.16, level: 0.16 * near, q: 1.6 });
+          else if (kind === 9) {
+            for (const [f, l] of [[2140, 0.1], [3170, 0.075], [4630, 0.05], [6200, 0.03]]) {
+              const o = ctx.createOscillator();
+              const g = ctx.createGain();
+              o.frequency.value = f * v;
+              g.gain.setValueAtTime(l * near * 1.6, now);
+              g.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+              o.connect(g).connect(out);
+              o.start(now);
+              o.stop(now + 0.34);
+            }
+            burst(now, pan, { type: "highpass", from: 5200, to: 2600, long: 0.05, level: 0.4 * near });
+          } else if (kind === 10) {
+            thump(now, 170 * v, 62, 0.13, 0.55 * near);
+            burst(now, pan, { from: 900 * v, to: 180, long: 0.11, level: 0.5 * near });
+          } else if (kind === 11) {
+            thump(now, 120 * v, 40, 0.24, 0.6 * near);
+            burst(now + 0.38, pan, { from: 420, to: 70, long: 0.24, level: 0.75 * near });
+          } else if (kind === 12) {
+            burst(now, pan, { from: 7000, to: 220, long: 0.42, level: 1 });
+            thump(now, 190, 48, 0.22, 0.8);
+          } else if (kind === 13) {
+            // Three cheers: many rough voices through two open vowels.
+            for (const t of [0, 0.85, 1.7])
+              for (let k = 0; k < 7; k++) {
+                const o = ctx.createOscillator();
+                o.type = "sawtooth";
+                const f0 = 125 + Math.random() * 95;
+                const at = now + t + Math.random() * 0.07;
+                o.frequency.setValueAtTime(f0, at);
+                o.frequency.linearRampToValueAtTime(f0 * 1.35, at + 0.16);
+                o.frequency.linearRampToValueAtTime(f0 * 1.05, at + 0.6);
+                const g = ctx.createGain();
+                g.gain.setValueAtTime(0.0001, at);
+                g.gain.linearRampToValueAtTime(0.055, at + 0.09);
+                g.gain.exponentialRampToValueAtTime(0.0001, at + 0.62);
+                for (const [f, q] of [[720, 5], [1180, 7]]) {
+                  const b = ctx.createBiquadFilter();
+                  b.type = "bandpass";
+                  b.frequency.value = f;
+                  b.Q.value = q;
+                  o.connect(b).connect(g);
+                }
+                g.connect(out);
+                o.start(at);
+                o.stop(at + 0.65);
+              }
+          } else if (kind === 14) {
+            burst(now, pan, { type: "bandpass", from: 500, to: 1900, long: 0.4, level: 0.25, q: 1.5 });
+            for (const t of [0.35, 0.47, 0.6]) burst(now + t, pan, { type: "bandpass", from: 1900 * v, to: 500, long: 0.12, level: 0.7, q: 2 });
+          } else if (kind === 15) {
+            thump(now, 240 * v, 90, 0.08, 0.5);
+            burst(now, pan, { type: "bandpass", from: 2300 * v, to: 700, long: 0.09, level: 0.8, q: 1.6 });
+          } else if (kind === 7) [0, 0.22, 0.75, 0.97].forEach((t) => bell(now + t, 660, 0.2));
+        }
+      }
+      return {
+        wake,
+        weather,
+        play,
+        // Coins on the table.
+        till() {
+          if (!ctx || ctx.state !== "running") return;
+          [0, 0.06, 0.13].forEach((t, i) => bell(ctx.currentTime + t, 1900 + i * 420, 0.05));
+        },
+        mute(on) {
+          muted = on;
+          if (out) out.gain.value = on ? 0 : 0.8;
+        },
+        hide(on) {
+          if (ctx) (on ? ctx.suspend() : ctx.resume()).catch(() => {});
+        },
+        state: () => ({ audio: ctx?.state ?? "off", lastSound }),
+      };
+    })();
+
+    // The promise lets playtest wait for the first playable frame, not just the HTML.
+    window.gemroomReady = (async () => {
+      const [canvas, go, sum, title, status, fresh] = ["canvas", "#go", "#sum", "#title", "#status", "#fresh"].map($);
+      const art = ["./face.png", "./lines.png", "./mask.png", "./skin.png", "./hair.png", "./cloth.png"].map((path) => gemroom.asset(path));
+      await wasm_bindgen({ module_or_path: await gemroom.asset("./game.wasm") });
+      for (const file of await Promise.all(art)) wasm_bindgen.stock(new Uint8Array(file));
+      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const testing = !!window.gemroomTest;
+      let game;
+      try {
+        game = await wasm_bindgen.App.start(canvas, calm, testing ? 7 : (Math.random() * 1e9) >>> 0);
+      } catch (error) {
+        // Not a crash: this browser or GPU has no WebGPU.
+        console.warn(error);
+        document.body.classList.add("sorry");
+        status.textContent = "This browser cannot run the game yet. Try the newest Chrome, Edge or Safari.";
+        go.hidden = true;
+        return;
+      }
+      let best = 0;
+      let kept = null; // the voyage to go on with, as plain numbers
+      let view = false;
+      try {
+        const saved = JSON.parse(gemroom.load());
+        const whole = (n) => Number.isInteger(n) && n >= 0 && n <= 4294967295;
+        if (saved?.v === 1 || saved?.v === 2) {
+          if (whole(saved.best)) best = saved.best;
+          view = saved.view === true;
+          // The rules check that the numbers make sense before they are used.
+          if (Array.isArray(saved.game) && saved.game.length < 40 && saved.game.every(whole)) kept = saved.game;
+        }
+      } catch {
+        /* Missing or damaged saves start empty. */
+      }
+      // One save at a time, a second apart; the newest always gets written.
+      let saving = false;
+      let again = false;
+      async function keep() {
+        if (!gemroom.canSave) return;
+        if (saving) return void (again = true);
+        saving = true;
+        do {
+          again = false;
+          const ok = await gemroom.save(JSON.stringify({ v: 2, best, view, game: kept }));
+          status.textContent = ok ? "" : "Not saved";
+          await new Promise((done) => setTimeout(done, 1100));
+        } while (again);
+        saving = false;
+      }
+      const log = () => ((kept = [...game.keep()]), keep());
+
+      const icons = [
+        '<svg viewBox="0 0 24 24"><path d="M2 11H22C21 17 18 20 15 20H8C5 20 3 17 2 11Z"/></svg>',
+        '<svg viewBox="0 0 24 24"><path d="M11 2V22H9V2ZM12 4C18 7 20 12 20 17H12Z"/></svg>',
+        '<svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="4"/><path d="M4 22C4 14 8 12 12 12S20 14 20 22Z"/></svg>',
+      ];
+      for (const id of ["#mine", "#foe"]) $(id).innerHTML = icons.map((i) => i + "<i><b></b></i>").join("");
+      const bars = ["#mine", "#foe"].map((id) => [...document.querySelectorAll(id + " b")]);
+      const shots = [...document.querySelectorAll("#shots button")];
+      const NAMES = ["menu", "fight", "prize", "sunk", "lost", "victory", "board", "port"];
+      // Beside her bars: the shot she has loaded, and a grapnel when she means to board.
+      const load = document.createElement("div");
+      load.className = "load";
+      load.innerHTML = shots.map((b) => b.querySelector("svg").outerHTML).join("") + $("#hook svg").outerHTML;
+      $("#foe").append(load);
+      const seen = [...load.children];
+      seen[3].classList.add("warn");
+      const KIT = [
+        ["Guns", shots[0].querySelector("svg").innerHTML.replace("<circle", '<path d="M3 21 21 7 26 13 8 26Z" /><circle').replace('cx="15" cy="15" r="9"', 'cx="24" cy="24" r="4"')],
+        ["Hull", '<path d="M2 12H28C27 20 23 25 18 25H11C6 25 3 20 2 12Z" stroke="none" />'],
+        ["Sails", '<path d="M14 2V27M16 4C24 8 26 15 26 21H16Z M12 9C7 13 5 17 5 21H12Z" stroke-width="1.6" />'],
+        ["Crew", '<g stroke="none"><circle cx="10" cy="8" r="4.5" /><path d="M2 26C2 17 6 15 10 15S18 17 18 26Z" /><circle cx="21" cy="9" r="4" /><path d="M20 26C20 20 19 17 18 16 24 14 29 18 29 26Z" /></g>'],
+        ["Blades", $("#cut svg").innerHTML],
+      ];
+      const kit = KIT.map(([name, icon], i) => {
+        const b = document.createElement("button");
+        b.innerHTML = '<svg viewBox="0 0 30 30" aria-hidden="true">' + icon + "</svg>" + name + "<i><u></u><u></u><u></u></i><b></b>";
+        b.onclick = () => {
+          if (game.buy(i)) sound.till(), log();
+          b.blur();
+          h = game.hud();
+          yard();
+        };
+        $("#yard div").append(b);
+        return b;
+      });
+      const HULLS = ["Sloop", "Brigantine", "Merchantman", "Sixth-rate", "Fifth-rate"];
+      const fleet = HULLS.map((name, i) => {
+        const b = document.createElement("button");
+        const masts = [[34], [24, 44], [16, 33, 50], [16, 34, 51], [14, 34, 53]][i];
+        const [long, tall] = [[24, 27][+(i > 0)] + i * 2, 20 + i * 2.5];
+        const sails = masts.map((x, k) => {
+          const s = i === 0 ? 1.25 : k === 1 || i === 1 ? 1 : 0.86;
+          const w = i === 0 ? 0 : 6.5 + i * 0.7;
+          return i === 0 || (i === 1 && k === 1)
+            ? '<path d="M' + x + " " + (38 - tall * s) + "V36H" + (x + 17) + "L" + (x + 11) + " " + (42 - tall * s) + "ZM" + (x - 2) + " " + (41 - tall * s) + "V35H" + (x - 15) + 'Z"/>'
+            : [0, 0.36, 0.7].map((t) => '<path d="M' + (x - w * (0.6 + t * 0.5)) + " " + (37 - tall * s * (1 - t)) + "h" + w * (1.2 + t) + "l1 " + tall * s * 0.29 + "h-" + (w * (1.2 + t) + 2) + 'z"/>').join("");
+        });
+        b.innerHTML = '<svg viewBox="0 0 68 50" aria-hidden="true">' + sails.join("") + '<path d="M' + (34 - long) + " 38H" + (34 + long) + "L" + (30 + long) + " 47H" + (39 - long) + 'Z" fill="#c8a259"/></svg>' + name + "<b></b>";
+        b.onclick = () => {
+          if (game.take(i)) h[51 + i] && sound.till(), log();
+          b.blur();
+          h = game.hud();
+          yard();
+        };
+        $("#fleet").append(b);
+        return b;
+      });
+      function yard() {
+        fleet.forEach((b, i) => {
+          const price = h[51 + i];
+          b.querySelector("b").textContent = price ? price.toLocaleString("en") : "";
+          b.disabled = price > h[28];
+          b.setAttribute("aria-pressed", i === h[17]);
+        });
+        $("#yard output").textContent = h[28].toLocaleString("en");
+        kit.forEach((b, i) => {
+          b.querySelectorAll("u").forEach((u, k) => u.classList.toggle("has", k < h[29 + i]));
+          b.querySelector("b").textContent = h[34 + i] ? h[34 + i].toLocaleString("en") : "\u2013";
+          b.disabled = !h[34 + i] || h[34 + i] > h[28];
+        });
+      }
+      let ranks = "";
+      function melee() {
+        const [, , aliveA, allA, aliveB, allB] = h.slice(39);
+        const now = [aliveA, allA, aliveB, allB].join();
+        if (now !== ranks) {
+          ranks = now;
+          const [a, row, b] = $("#sides").children;
+          a.textContent = aliveA;
+          b.textContent = aliveB;
+          const pip = (n, all, c, flip) => {
+            const list = Array.from({ length: all }, (_, i) => '<i class="' + (i < n ? c : "") + '"></i>');
+            return (flip ? list.reverse() : list).join("");
+          };
+          row.innerHTML = pip(aliveA, allA, "a", true) + '<span style="width:8px"></span>' + pip(aliveB, allB, "b");
+        }
+        const bar = $("#life b");
+        bar.style.transform = "scaleX(" + h[39].toFixed(3) + ")";
+        bar.className = h[39] < 0.4 ? "low" : "";
+        $("#hurt").style.opacity = Math.max(h[45] * 0.85, h[39] < 0.35 ? 0.3 : 0).toFixed(2);
+        $("#shoot em").textContent = h[40];
+        $("#shoot").disabled = !h[40];
+      }
+      let h = game.hud();
+      let shown = "";
+
+      const spin = (el, a) => el.setAttribute("transform", `rotate(${((a * 180) / Math.PI).toFixed(1)})`);
+      function dials() {
+        h = game.hud();
+        const phase = NAMES[h[0]];
+        const over = h[0] > 1 && h[0] < 6;
+        // Let the end be seen before anything covers it.
+        const stage = phase + (over && h[1] > 2.6 ? "+" : "");
+        if (stage !== shown) {
+          shown = stage;
+          document.body.classList.toggle("fight", phase === "fight");
+          document.body.classList.toggle("board", phase === "board");
+          $("#yard").style.display = phase === "port" ? "flex" : "none";
+          if (phase === "port") yard();
+          if (over && stage !== phase + "+") log();
+          fresh.hidden = !(phase === "menu" && kept);
+          $("#full").hidden = !["menu", "lost", "victory"].includes(phase);
+          document.body.classList.toggle("conn", phase === "fight" && view);
+          if (phase === "board") letGo();
+          title.style.display = phase === "menu" || phase === "victory" ? "" : "none";
+          go.style.visibility = phase === "menu" || phase === "port" || stage.endsWith("+") ? "" : "hidden";
+          go.textContent = { menu: kept ? "Continue" : "Play", port: "Set sail" }[phase] ?? (phase === "prize" && h[18] > h[17] && h[51 + h[18]] ? "Take her" : "To port");
+          sum.textContent = over && phase !== "lost" ? h[15].toLocaleString("en") : phase === "menu" && best ? best.toLocaleString("en") : "";
+          if (over && h[15] > best) {
+            best = h[15];
+            keep();
+          }
+          $("#prize").textContent = h[15] ? h[15].toLocaleString("en") : "";
+        }
+        if (phase === "board") return melee();
+        if (phase !== "fight") return;
+        const line = h[25];
+        const hook = $("#hook");
+        hook.classList.toggle("on", !!h[24] || line < 0);
+        hook.classList.toggle("hers", line < 0);
+        hook.querySelector("span").textContent = h[47] + " : " + h[48];
+        seen.forEach((s, i) => s.classList.toggle("on", i < 3 ? i === h[26] : h[27] === 4));
+        for (const [who, from] of [[0, 2], [1, 5]])
+          bars[who].forEach((b, i) => {
+            const v = h[from + i];
+            b.style.transform = `scaleX(${v.toFixed(3)})`;
+            b.className = v < 0.45 ? "low" : "";
+          });
+        for (const [id, ready, bears] of [["#loadL", h[8], h[10]], ["#loadR", h[9], h[11]]]) {
+          const el = $(id);
+          el.setAttribute("stroke-dashoffset", (100 - ready * 100).toFixed(1));
+          el.setAttribute("stroke", ready < 1 ? "#8d8472" : bears ? "#ffb52e" : "#f1e3c4");
+        }
+        spin($("#wind"), h[13] + Math.PI); // points the way it blows, from the rim inward
+        spin($("#at"), h[14]);
+        shots.forEach((b, i) => b.setAttribute("aria-pressed", i === h[12]));
+      }
+
+      // ---- Keys, mouse and touch ----
+      const down = new Set();
+      if (matchMedia("(hover: none)").matches) document.body.classList.add("fingers");
+      addEventListener("pointerdown", (e) => document.body.classList.toggle("fingers", e.pointerType === "touch"), true);
+      const aboard = () => NAMES[h[0]] === "board";
+      let edge = 0; // the pointer rests at the side of the screen: keep turning
+      let stick = null;
+      const learned = (k) => document.querySelectorAll(`[data-k="${k}"]`).forEach((e) => e.classList.add("done"));
+      function helm() {
+        const on = (...keys) => keys.some((k) => down.has(k));
+        if (aboard()) {
+          game.steer(stick ? stick.x : on("KeyD") - on("KeyA"), stick ? -stick.y : on("KeyW", "ArrowUp") - on("KeyS", "ArrowDown"));
+          const guard = on("guard", "ShiftLeft", "ShiftRight");
+          game.hold(on("ArrowRight") - on("ArrowLeft") + edge, guard);
+          $("#guard").classList.toggle("on", guard);
+          if (guard) learned("guard");
+          return;
+        }
+        const turn = on("KeyD", "ArrowRight", "starboard") - on("KeyA", "ArrowLeft", "port");
+        game.hold(conning() ? edge : 0, false);
+        game.steer(turn, on("KeyW", "ArrowUp", "more") - on("KeyS", "ArrowDown", "less"));
+        if (turn) learned("turn");
+      }
+      function fire() {
+        game.fire();
+        learned("fire");
+      }
+      const cut = () => (game.cut(), learned("cut"));
+      const shoot = () => (game.shoot(), learned("shoot"));
+      const hook = () => (game.hook(), learned("hook"));
+      function pick(i) {
+        game.load(i);
+        learned("shot");
+      }
+      function press() {
+        sound.wake();
+        if (NAMES[h[0]] !== "menu" || !kept || !game.resume(new Uint32Array(kept))) game.go();
+        go.blur();
+        dials();
+      }
+      go.onclick = press;
+      // Starting over costs a second tap: the old voyage is gone after it.
+      fresh.onclick = () => {
+        sound.wake();
+        if (!fresh.classList.toggle("sure")) {
+          kept = null;
+          game.go();
+          log();
+          dials();
+        }
+        fresh.textContent = fresh.classList.contains("sure") ? "Erase the old one?" : "New game";
+      };
+      function look(on) {
+        view = on;
+        game.conn(on);
+        $("#eye").setAttribute("aria-pressed", on);
+        document.body.classList.toggle("conn", on && NAMES[h[0]] === "fight");
+        edge = 0;
+        helm();
+      }
+      $("#eye").onclick = (e) => {
+        sound.wake();
+        look(!view);
+        learned("eye");
+        keep();
+        e.currentTarget.blur();
+      };
+      const conning = () => view && NAMES[h[0]] === "fight";
+      const KEYS = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight"];
+      addEventListener("keydown", (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        sound.wake();
+        if (KEYS.includes(e.code)) {
+          e.preventDefault();
+          down.add(e.code);
+          return helm();
+        }
+        if (e.repeat) return;
+        if (e.code === "Space" || e.code === "Enter") {
+          if (e.target.closest?.("button") && e.target !== go) return;
+          e.preventDefault();
+          if (aboard()) cut();
+          else if (NAMES[h[0]] === "fight") fire();
+          else if (go.style.visibility !== "hidden") press();
+        } else if (/^(Digit|Numpad)[123]$/.test(e.code)) pick(e.code.at(-1) - 1);
+        else if (e.code === "KeyE") hook();
+        else if (e.code === "KeyF") shoot();
+        else if (e.code === "KeyV") $("#eye").click();
+        else if (e.code === "KeyM") $("#mute").click();
+      });
+      addEventListener("keyup", (e) => {
+        if (down.delete(e.code)) helm();
+      });
+      const letGo = () => {
+        down.clear();
+        stick = null;
+        edge = 0;
+        $("#stick").style.display = "none";
+        helm();
+      };
+      addEventListener("blur", letGo);
+      for (const id of ["port", "starboard", "more", "less", "guard"]) {
+        const b = $("#" + id);
+        const set = (on) => (e) => {
+          e.preventDefault();
+          sound.wake();
+          if (on) {
+            b.setPointerCapture?.(e.pointerId);
+            down.add(id);
+          } else down.delete(id);
+          b.classList.toggle("on", on);
+          helm();
+        };
+        b.onpointerdown = set(true);
+        b.onpointerup = b.onpointercancel = b.onlostpointercapture = set(false);
+      }
+      for (const [id, act] of [["#fire", fire], ["#dial", fire], ["#cut", cut], ["#shoot", shoot], ["#hook", hook]]) {
+        $(id).onpointerdown = (e) => {
+          sound.wake();
+          if (e.button === 0) act();
+        };
+        $(id).onclick = (e) => {
+          if (e.detail === 0) act(); // Assistive activation
+          e.currentTarget.blur();
+        };
+      }
+      shots.forEach((b, i) => (b.onclick = () => (pick(i), b.blur())));
+      $("#mute").onclick = (e) => {
+        const b = e.currentTarget;
+        const on = b.getAttribute("aria-pressed") !== "true";
+        b.setAttribute("aria-pressed", on);
+        sound.mute(on);
+        b.blur();
+      };
+      // Drag the sea to look about.
+      let drag = null;
+      canvas.onpointerdown = (e) => {
+        sound.wake();
+        canvas.setPointerCapture?.(e.pointerId);
+        if (aboard()) {
+          // Mouse: left cuts, right parries. Fingers: the left half walks, the right half looks.
+          if (e.pointerType !== "touch") {
+            if (e.button === 0) cut();
+            else if (e.button === 2) down.add("guard"), helm();
+          } else if (e.clientX < innerWidth / 2 && !stick) {
+            stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0 };
+            Object.assign($("#stick").style, { display: "block", left: e.clientX + "px", top: e.clientY + "px" });
+            $("#stick b").style.transform = "";
+          } else drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          return;
+        }
+        if (conning() && e.pointerType !== "touch") {
+          if (e.button === 0) fire();
+          return;
+        }
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      };
+      canvas.onpointermove = (e) => {
+        if ((aboard() || conning()) && e.pointerType !== "touch") {
+          game.gaze(e.movementX * 0.0034, -e.movementY * 0.0022);
+          const at = e.clientX / innerWidth;
+          const side = at > 0.9 ? 1 : at < 0.1 ? -1 : 0;
+          if (side !== edge) (edge = side), helm();
+          return;
+        }
+        if (stick?.id === e.pointerId) {
+          const [x, y] = [e.clientX - stick.x0, e.clientY - stick.y0];
+          const k = 1 / Math.max(48, Math.hypot(x, y));
+          (stick.x = x * k), (stick.y = y * k);
+          $("#stick b").style.transform = "translate(" + stick.x * 48 + "px," + stick.y * 48 + "px)";
+          return helm();
+        }
+        if (drag?.id !== e.pointerId) return;
+        const [x, y] = [e.clientX - drag.x, e.clientY - drag.y];
+        if (aboard() || conning()) game.gaze(x * (aboard() ? 0.0062 : -0.0062), y * (aboard() ? -0.004 : 0.004));
+        else game.look((x / innerWidth) * 3.2);
+        (drag.x = e.clientX), (drag.y = e.clientY);
+      };
+      canvas.onpointerup = canvas.onpointercancel = (e) => {
+        if (e.button === 2 && down.delete("guard")) helm();
+        if (stick?.id === e.pointerId) {
+          stick = null;
+          $("#stick").style.display = "none";
+          helm();
+        }
+        if (drag?.id === e.pointerId) drag = null;
+      };
+      document.documentElement.addEventListener("pointerleave", () => {
+        if (edge) (edge = 0), helm();
+      });
+      canvas.oncontextmenu = (e) => e.preventDefault();
+
+      // Only a local playtest provides gemroomTest. Players and previews never run this.
+      window.gemroomTest?.({
+        draw: () => game.draw(),
+        state: () => {
+          h = game.hud();
+          const r = (v) => Math.round(v * 100) / 100;
+          return {
+            phase: NAMES[h[0]],
+            wave: h[16],
+            prize: h[15],
+            best,
+            mine: { class: h[17], hull: r(h[2]), rig: r(h[3]), crew: r(h[4]), sail: r(h[19]), way: r(h[20]), heading: r(h[22]) },
+            foe: { class: h[18], hull: r(h[5]), rig: r(h[6]), crew: r(h[7]), bearing: r(h[14]), distance: Math.round(h[21]) },
+            ready: [r(h[8]), r(h[9])],
+            bears: [h[10], h[11]],
+            shot: h[12],
+            near: h[24],
+            line: r(h[25]),
+            foeShot: h[26],
+            mood: ["duel", "rake", "dodge", "run", "board"][h[27]],
+            purse: h[28],
+            sky: { rain: r(h[56]), blow: r(h[57]), hour: r(h[58]), air: ["clear", "fair", "overcast", "fog", "storm"][h[59]] },
+            view: h[49],
+            voyage: h[50],
+            ships: [...h.slice(51, 56)],
+            kit: [...h.slice(29, 34)],
+            deck: { life: r(h[39]), pistols: h[40], ours: h[41], theirs: h[43] },
+            time: r(h[23]),
+            ...sound.state(),
+          };
+        },
+        actions: {
+          // Puts us in a fight: wave 0 to 4, our own ship 0 to 4.
+          fight: ({ wave = 0, mine = 0 } = {}) => (game.stage_fight(wave, mine), dials()),
+          // The computer sails our ship: 0 off, 1 sink, 2 cripple, 3 sweep.
+          bot: ({ plan = 1 } = {}) => game.bot(plan),
+          // Two ships in a grapnel's throw (close 0) or already alongside (1). by: 0 we board, 1 she does.
+          deck: ({ by = 0, close = 1 } = {}) => (game.stage_deck(by, close), dials()),
+          // Holds the hour and the weather: 0 clear, 1 fair, 2 overcast, 3 fog, 4 storm.
+          sky: ({ hour = 14.5, air = 1 } = {}) => (game.stage_sky(hour, air), h[0]),
+          buy: ({ what = 0 } = {}) => (game.buy(what), dials(), yard()),
+          studio: ({ far = 1, turn = 0, high = 1.6, man = 1 } = {}) => (game.stage_studio(far, turn, high, man), (document.getElementById("hud").style.opacity = document.getElementById("deck").style.opacity = far > 0 ? 0 : 1), h[0]),
+          view: ({ on = true } = {}) => (look(on), h[0]),
+          take: ({ ship = 1 } = {}) => {
+            const done = game.take(ship);
+            if (done) log();
+            return dials(), yard(), done;
+          },
+          kept: () => kept,
+          // Writes any text into the test save, to try old and damaged ones.
+          put: ({ text = "" } = {}) => gemroom.save(text),
+          // Presses the button after a fight.
+          on: () => (press(), h[0]),
+          skip: ({ seconds = 10 } = {}) => (game.skip(seconds), dials(), h[23]),
+        },
+      });
+
+      // A slow computer draws fewer pixels; the fight itself never slows.
+      let share = 1;
+      let slow = 0;
+      let before = 0;
+      function pace(now) {
+        const took = now - before;
+        before = now;
+        if (took > 200) return;
+        slow = slow * 0.97 + took * 0.03;
+        if (slow > 24 && share > 0.5) {
+          share *= 0.8;
+          slow = 0;
+          resize();
+        }
+      }
+      function resize() {
+        const scale = share * Math.min(devicePixelRatio, 2, Math.sqrt(3.7e6 / (innerWidth * innerHeight)));
+        canvas.width = innerWidth * scale;
+        canvas.height = innerHeight * scale;
+        game.resize(canvas.width, canvas.height);
+      }
+      function frame(now) {
+        pace(now);
+        game.frame(now);
+        sound.play(game.heard());
+        dials();
+        sound.weather(h[56], h[57]);
+        requestAnimationFrame(frame);
+      }
+      addEventListener("resize", resize);
+      document.addEventListener("visibilitychange", () => {
+        sound.hide(document.hidden);
+        letGo();
+      });
+      resize();
+      look(view);
+      dials();
+      go.disabled = false;
+      requestAnimationFrame(frame);
+    })().catch((error) => {
+      $("#status").textContent = "Could not start. Reload to try again.";
+      console.error(error);
+      throw error;
+    });
+    window.gemroomReady.then(
+      () => $("#loading").remove(),
+      (error) => {
+        console.error(error);
+        document.body.classList.add("sorry");
+        $("#go").hidden = true;
+        $("#status").textContent = "The game could not load. Check your connection and reload the page.";
+      },
+    );
+  </script>
+</html>
