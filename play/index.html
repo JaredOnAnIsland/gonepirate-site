@@ -553,6 +553,7 @@
       stroke-width: 2;
       opacity: 0.8;
     }
+    #lock,
     #eye {
       position: fixed;
       top: 12px;
@@ -565,10 +566,18 @@
       stroke-width: 2;
       opacity: 0.8;
     }
+    #lock {
+      left: 110px;
+    }
+    #lock[aria-pressed="true"] {
+      color: #ffd98a;
+    }
+    #lock[aria-pressed="true"],
     #eye[aria-pressed="true"] {
       stroke: #ffd98a;
       opacity: 1;
     }
+    #lock kbd,
     #eye kbd {
       left: 50%;
       bottom: -14px;
@@ -797,6 +806,7 @@
     <button id="hook" aria-label="Throw grapnels and board, or cut her lines"><svg viewBox="0 0 30 30"><path d="M15 27V10M15 10C10 12 5 9 4 4M15 10C20 12 25 9 26 4M15 10V3M4 4 3 8M4 4 8 5M26 4 27 8M26 4 22 5" fill="none" stroke-width="2.6" stroke-linecap="round"/><circle cx="15" cy="27" r="2"/></svg><span></span><kbd data-k="hook">E</kbd></button>
     <output id="prize" aria-label="Prize money"></output>
     <button id="eye" aria-label="See through the captain's eyes" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12C6 5 18 5 22 12 18 19 6 19 2 12Z" /><circle cx="12" cy="12" r="3" /></svg><kbd data-k="eye">V</kbd></button>
+    <button id="lock" aria-label="Keep the view on the enemy ship" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 8V3H8M16 3H21V8M21 16V21H16M8 21H3V16" /><path d="M7 14H17L15.5 17H8.5ZM12 13V6L16.5 12Z" fill="currentColor" stroke="none" /></svg><kbd data-k="lock">Q</kbd></button>
     <button class="touch" id="port" aria-label="Turn to port"><svg viewBox="0 0 30 30"><path d="M20 4 8 15 20 26" /></svg></button>
     <button class="touch" id="starboard" aria-label="Turn to starboard"><svg viewBox="0 0 30 30"><path d="M10 4 22 15 10 26" /></svg></button>
     <button class="touch" id="more" aria-label="More sail"><svg viewBox="0 0 30 30"><path d="M4 20 15 8 26 20" /></svg></button>
@@ -833,8 +843,8 @@
     <svg viewBox="0 0 24 24"><path d="M3 9V15H7L12 20V4L7 9Z" fill="#f6ecd6" /><path class="waves" d="M16 8.5A5 5 0 0 1 16 15.5M18.5 5.5A9 9 0 0 1 18.5 18.5" /></svg>
   </button>
   <div role="status" id="status"></div>
-  <script src="./host.js?v=20cc4d53c9"></script>
-  <script src="./game.js?v=389b34c596"></script>
+  <script src="./host.js?v=538bc2a0e9"></script>
+  <script src="./game.js?v=d7d52cc9d9"></script>
   <script>
     // Rules, camera and every pixel of the world are in Rust and WGSL. This page passes in
     // keys, touches, frames and saves, makes the sounds, and shows the dials.
@@ -1077,12 +1087,14 @@
       let best = 0;
       let kept = null; // the voyage to go on with, as plain numbers
       let view = false;
+      let locked = false; // the view stays on the enemy ship
       try {
         const saved = JSON.parse(gemroom.load());
         const whole = (n) => Number.isInteger(n) && n >= 0 && n <= 4294967295;
         if (saved?.v === 1 || saved?.v === 2) {
           if (whole(saved.best)) best = saved.best;
           view = saved.view === true;
+          locked = saved.lock === true;
           // The rules check that the numbers make sense before they are used.
           if (Array.isArray(saved.game) && saved.game.length < 40 && saved.game.every(whole)) kept = saved.game;
         }
@@ -1098,7 +1110,7 @@
         saving = true;
         do {
           again = false;
-          const ok = await gemroom.save(JSON.stringify({ v: 2, best, view, game: kept }));
+          const ok = await gemroom.save(JSON.stringify({ v: 2, best, view, lock: locked, game: kept }));
           status.textContent = ok ? "" : "Not saved";
           await new Promise((done) => setTimeout(done, 1100));
         } while (again);
@@ -1321,6 +1333,18 @@
         keep();
         e.currentTarget.blur();
       };
+      function lock(on) {
+        locked = on;
+        game.lock(on);
+        $("#lock").setAttribute("aria-pressed", on);
+      }
+      $("#lock").onclick = (e) => {
+        sound.wake();
+        lock(!locked);
+        learned("lock");
+        keep();
+        e.currentTarget.blur();
+      };
       const conning = () => view && NAMES[h[0]] === "fight";
       const KEYS = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight"];
       addEventListener("keydown", (e) => {
@@ -1342,6 +1366,7 @@
         else if (e.code === "KeyE") hook();
         else if (e.code === "KeyF") shoot();
         else if (e.code === "KeyV") $("#eye").click();
+        else if (e.code === "KeyQ") NAMES[h[0]] === "fight" && $("#lock").click();
         else if (e.code === "KeyM") $("#mute").click();
       });
       addEventListener("keyup", (e) => {
@@ -1428,7 +1453,7 @@
         }
         if (drag?.id !== e.pointerId) return;
         const [x, y] = [e.clientX - drag.x, e.clientY - drag.y];
-        if (aboard() || conning()) game.gaze(x * (aboard() ? 0.0062 : -0.0062), y * (aboard() ? -0.004 : 0.004));
+        if (aboard() || conning()) game.gaze(x * 0.0062, y * -0.004);
         else game.look((x / innerWidth) * 3.2);
         (drag.x = e.clientX), (drag.y = e.clientY);
       };
@@ -1469,6 +1494,8 @@
             purse: h[28],
             sky: { rain: r(h[56]), blow: r(h[57]), hour: r(h[58]), air: ["clear", "fair", "overcast", "fog", "storm"][h[59]] },
             view: h[49],
+            locked,
+            sight: [...game.sight()].map(r),
             voyage: h[50],
             ships: [...h.slice(51, 56)],
             kit: [...h.slice(29, 34)],
@@ -1489,6 +1516,9 @@
           buy: ({ what = 0 } = {}) => (game.buy(what), dials(), yard()),
           studio: ({ far = 1, turn = 0, high = 1.6, man = 1 } = {}) => (game.stage_studio(far, turn, high, man), (document.getElementById("hud").style.opacity = document.getElementById("deck").style.opacity = far > 0 ? 0 : 1), h[0]),
           view: ({ on = true } = {}) => (look(on), h[0]),
+          lock: ({ on = true } = {}) => (lock(on), locked),
+          // Puts her at a bearing from our bow (radians) and a distance.
+          foe: ({ bearing = 0, far = 150 } = {}) => (game.stage_foe(bearing, far), h[0]),
           take: ({ ship = 1 } = {}) => {
             const done = game.take(ship);
             if (done) log();
@@ -1497,6 +1527,17 @@
           kept: () => kept,
           // Writes any text into the test save, to try old and damaged ones.
           put: ({ text = "" } = {}) => gemroom.save(text),
+          // Runs a fight on and says how much of it she was in the picture, and the furthest she strayed from its middle.
+          track: ({ seconds = 60 } = {}) => {
+            let [n, seen, far] = [0, 0, 0];
+            for (let t = 0; t < seconds && game.skip(0.2) > 0.1; t += 0.2) {
+              const [x, y, before] = game.sight();
+              n++;
+              if (before > 0 && Math.abs(x) < 1 && Math.abs(y) < 1) seen++;
+              far = Math.max(far, before > 0 ? Math.abs(x) : 9);
+            }
+            return [n, seen, far];
+          },
           // Presses the button after a fight.
           on: () => (press(), h[0]),
           skip: ({ seconds = 10 } = {}) => (game.skip(seconds), dials(), h[23]),
@@ -1510,25 +1551,51 @@
       let turns = 0;
       let took = 0;
       let drawn = 0;
-      let first = 0;
-      let settled = false;
+      let before = 0; // time for a picture before the last step down
+      let useless = 0; // steps down in a row that brought nothing
+      let hold = 0; // no more steps down until then
+      let rest = 20000;
+      let good = 0; // seconds of smooth going
+      let trust = 6; // so many are needed before a step back up
+      let raised = -1e9;
       function pace(now, drew) {
         const step = now - last;
         last = now;
-        if (step > 200) return (turns = took = drawn = 0);
+        if (step > 1000) return (turns = took = drawn = 0);
         turns++;
         took += step;
         drawn += drew;
-        if (turns < 45) return;
+        if (took < 400 || turns < 8) return;
         const each = took / Math.max(drawn, 1);
+        const span = took / 1000;
         turns = took = drawn = 0;
-        if (share === 1) first = each;
-        if (settled || each < 21 || share < 0.55) return;
-        // Fewer pixels did not help, as when a phone saving power holds every page to 30 a second.
-        if (share < 0.75 && each > first * 0.93) {
-          settled = true;
-          share = 0.9;
-        } else share *= 0.84;
+        if (each < 18.5) {
+          useless = before = 0;
+          good += span;
+          if (share < 1 && good > trust) {
+            good = 0;
+            raised = now;
+            share = Math.min(1, share / 0.84);
+            resize();
+          }
+          return;
+        }
+        good = 0;
+        if (each < 21 || now < hold) return;
+        // Sharper was too much: wait longer before the next try.
+        if (now - raised < 8000) trust = Math.min(trust * 2, 60);
+        raised = -1e9;
+        // Fewer pixels do not help when a phone saving power holds every page to 30 a second.
+        useless = before && each > before * 0.93 ? useless + 1 : 0;
+        before = each;
+        if (useless >= 2 && each < 36) {
+          share = Math.min(1, share / 0.7);
+          useless = before = 0;
+          hold = now + rest;
+          rest = Math.min(rest * 3, 600000);
+        } else if (share > 0.55) share *= each > 40 ? 0.7 : 0.84;
+        else return;
+        share = Math.max(share, 0.5);
         resize();
       }
       function resize() {
@@ -1551,6 +1618,7 @@
       });
       resize();
       look(view);
+      lock(locked);
       dials();
       go.disabled = false;
       requestAnimationFrame(frame);
