@@ -806,7 +806,7 @@
     <button id="hook" aria-label="Throw grapnels and board, or cut her lines"><svg viewBox="0 0 30 30"><path d="M15 27V10M15 10C10 12 5 9 4 4M15 10C20 12 25 9 26 4M15 10V3M4 4 3 8M4 4 8 5M26 4 27 8M26 4 22 5" fill="none" stroke-width="2.6" stroke-linecap="round"/><circle cx="15" cy="27" r="2"/></svg><span></span><kbd data-k="hook">E</kbd></button>
     <output id="prize" aria-label="Prize money"></output>
     <button id="eye" aria-label="See through the captain's eyes" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12C6 5 18 5 22 12 18 19 6 19 2 12Z" /><circle cx="12" cy="12" r="3" /></svg><kbd data-k="eye">V</kbd></button>
-    <button id="lock" aria-label="Keep the view on the enemy ship" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 8V3H8M16 3H21V8M21 16V21H16M8 21H3V16" /><path d="M7 14H17L15.5 17H8.5ZM12 13V6L16.5 12Z" fill="currentColor" stroke="none" /></svg><kbd data-k="lock">Q</kbd></button>
+    <button id="lock" aria-label="Keep the view on the enemy ship" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 8V3H8M16 3H21V8M21 16V21H16M8 21H3V16" /><path d="M7 14H17L15.5 17H8.5ZM12 13V6L16.5 12Z" fill="currentColor" stroke="none" /></svg><kbd data-k="lock">Q</kbd></button>
     <button class="touch" id="port" aria-label="Turn to port"><svg viewBox="0 0 30 30"><path d="M20 4 8 15 20 26" /></svg></button>
     <button class="touch" id="starboard" aria-label="Turn to starboard"><svg viewBox="0 0 30 30"><path d="M10 4 22 15 10 26" /></svg></button>
     <button class="touch" id="more" aria-label="More sail"><svg viewBox="0 0 30 30"><path d="M4 20 15 8 26 20" /></svg></button>
@@ -1087,14 +1087,14 @@
       let best = 0;
       let kept = null; // the voyage to go on with, as plain numbers
       let view = false;
-      let locked = false; // the view stays on the enemy ship
+      let locked = true; // the view stays on the enemy ship, until the player turns it off
       try {
         const saved = JSON.parse(gemroom.load());
         const whole = (n) => Number.isInteger(n) && n >= 0 && n <= 4294967295;
         if (saved?.v === 1 || saved?.v === 2) {
           if (whole(saved.best)) best = saved.best;
           view = saved.view === true;
-          locked = saved.lock === true;
+          locked = saved.follow !== false; // older saves held `lock`, off unless asked for
           // The rules check that the numbers make sense before they are used.
           if (Array.isArray(saved.game) && saved.game.length < 40 && saved.game.every(whole)) kept = saved.game;
         }
@@ -1110,7 +1110,7 @@
         saving = true;
         do {
           again = false;
-          const ok = await gemroom.save(JSON.stringify({ v: 2, best, view, lock: locked, game: kept }));
+          const ok = await gemroom.save(JSON.stringify({ v: 2, best, view, follow: locked, game: kept }));
           status.textContent = ok ? "" : "Not saved";
           await new Promise((done) => setTimeout(done, 1100));
         } while (again);
