@@ -347,7 +347,7 @@
     #hook {
       position: fixed;
       left: calc(50% + 96px);
-      bottom: 112px;
+      bottom: 152px;
       display: none;
       align-items: center;
       gap: 9px;
@@ -372,6 +372,10 @@
       height: 28px;
       fill: #ffe3a3;
       stroke: #ffe3a3;
+    }
+    #hook em {
+      font: 700 15px/1 system-ui;
+      white-space: nowrap;
     }
     #hook kbd,
     #blades kbd {
@@ -535,7 +539,7 @@
     #prize {
       position: fixed;
       top: max(19px, env(safe-area-inset-top));
-      left: 116px;
+      left: 166px;
       color: #ffd98a;
       font-size: 1.35em;
       font-variant-numeric: tabular-nums;
@@ -600,10 +604,47 @@
       background: #f3e6c8;
       border-radius: 4px;
       box-shadow: 0 2px 0 #9c875c;
-      transition: opacity 0.6s;
+      white-space: nowrap;
     }
-    kbd.done {
-      opacity: 0;
+    /* What a button does, in words, always there. */
+    .say {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      font: 700 12px/13px system-ui;
+      text-align: center;
+      white-space: nowrap;
+      color: #f6ecd6;
+      text-shadow: 0 1px 2px #000, 0 0 5px #000c;
+      pointer-events: none;
+    }
+    #eye .say,
+    #lock .say {
+      top: 62px;
+      white-space: normal;
+    }
+    .fingers #eye .say,
+    .fingers #lock .say {
+      top: 43px;
+    }
+    #shots button .say {
+      top: 51px;
+    }
+    #kind {
+      top: -42px;
+    }
+    #kind i {
+      display: none;
+      font-style: normal;
+    }
+    .fingers #kind {
+      top: -18px;
+    }
+    #blades .say {
+      top: 64px;
+    }
+    .fingers #blades #cut .say {
+      top: 88px;
     }
     #shots kbd {
       left: 50%;
@@ -688,8 +729,21 @@
       }
       #hook {
         left: 50%;
-        bottom: 316px;
-        margin-left: -62px;
+        bottom: 350px;
+        margin-left: -112px;
+      }
+      .fingers #hook {
+        bottom: 326px;
+      }
+      #shots button .say {
+        display: none;
+      }
+      #kind i {
+        display: inline;
+      }
+      #dial .fire {
+        top: auto !important;
+        bottom: -18px;
       }
       #life {
         bottom: 142px;
@@ -716,7 +770,25 @@
         height: 46px;
       }
     }
+    @media (max-width: 760px) and (min-height: 461px) {
+      #foe {
+        top: 108px;
+      }
+      .fingers #foe {
+        top: 92px;
+      }
+    }
+    @media (max-width: 760px) {
+      #prize {
+        top: 58px;
+        left: auto;
+        right: 16px;
+      }
+    }
     @media (max-height: 460px) {
+      .fingers #hook {
+        bottom: 190px;
+      }
       #title img {
         width: 74vh;
       }
@@ -748,6 +820,21 @@
         height: 120px;
         margin-left: -60px;
         bottom: 6px;
+      }
+    }
+    /* A small phone on its side. */
+    @media (max-width: 760px) and (max-height: 460px) {
+      #foe {
+        top: 14px;
+      }
+      #shots {
+        bottom: 138px;
+      }
+      #hook {
+        bottom: 236px;
+      }
+      .fingers #hook {
+        bottom: 212px;
       }
     }
     #status {
@@ -788,25 +875,26 @@
         <g id="wind"><path d="M0-74 9-96H3V-112H-3V-96H-9Z" fill="#bfe3f2" stroke="#0a1a24" stroke-width="2" /></g>
         <g id="at"><path d="M0-97C7-90 7-80 5-71H-5C-7-80-7-90 0-97Z" fill="#e8492f" stroke="#1c0603" stroke-width="2" /></g>
       </svg>
-      <kbd data-k="fire" style="left: 50%; bottom: -8px; transform: translateX(-50%)">Space</kbd>
-      <kbd data-k="turn" style="left: -8px; top: 26px">A</kbd>
-      <kbd data-k="turn" style="right: -8px; top: 26px">D</kbd>
+      <kbd class="fire" style="left: 50%; top: -18px; transform: translateX(-50%)">Space to fire</kbd>
+      <kbd style="left: -8px; top: 26px">A</kbd>
+      <kbd style="right: -8px; top: 26px">D</kbd>
     </button>
     <div id="shots" role="group" aria-label="Shot">
+      <small class="say" id="kind" aria-hidden="true">Change shot<i></i></small>
       <button data-shot="0" aria-label="Round shot: holes the hull" aria-pressed="true">
-        <svg viewBox="0 0 30 30" stroke="none"><circle cx="15" cy="15" r="9" stroke="none" /></svg><kbd data-k="shot">1</kbd>
+        <svg viewBox="0 0 30 30" stroke="none"><circle cx="15" cy="15" r="9" stroke="none" /></svg><kbd>1</kbd><small class="say">Round</small>
       </button>
       <button data-shot="1" aria-label="Chain shot: brings down masts and sails" aria-pressed="false">
-        <svg viewBox="0 0 30 30"><path d="M6 24 24 6" stroke-width="2.5" stroke-dasharray="4 2" /><circle cx="6" cy="24" r="5" stroke="none" /><circle cx="24" cy="6" r="5" stroke="none" /></svg><kbd data-k="shot">2</kbd>
+        <svg viewBox="0 0 30 30"><path d="M6 24 24 6" stroke-width="2.5" stroke-dasharray="4 2" /><circle cx="6" cy="24" r="5" stroke="none" /><circle cx="24" cy="6" r="5" stroke="none" /></svg><kbd>2</kbd><small class="say">Chain</small>
       </button>
       <button data-shot="2" aria-label="Grapeshot: clears the deck of men" aria-pressed="false">
-        <svg viewBox="0 0 30 30" stroke="none"><g stroke="none"><circle cx="15" cy="6" r="4" /><circle cx="8" cy="13" r="4" /><circle cx="22" cy="13" r="4" /><circle cx="15" cy="16" r="4" /><circle cx="10" cy="23" r="4" /><circle cx="20" cy="23" r="4" /></g></svg><kbd data-k="shot">3</kbd>
+        <svg viewBox="0 0 30 30" stroke="none"><g stroke="none"><circle cx="15" cy="6" r="4" /><circle cx="8" cy="13" r="4" /><circle cx="22" cy="13" r="4" /><circle cx="15" cy="16" r="4" /><circle cx="10" cy="23" r="4" /><circle cx="20" cy="23" r="4" /></g></svg><kbd>3</kbd><small class="say">Grape</small>
       </button>
     </div>
-    <button id="hook" aria-label="Throw grapnels and board, or cut her lines"><svg viewBox="0 0 30 30"><path d="M15 27V10M15 10C10 12 5 9 4 4M15 10C20 12 25 9 26 4M15 10V3M4 4 3 8M4 4 8 5M26 4 27 8M26 4 22 5" fill="none" stroke-width="2.6" stroke-linecap="round"/><circle cx="15" cy="27" r="2"/></svg><span></span><kbd data-k="hook">E</kbd></button>
+    <button id="hook" aria-label="Throw grapnels and board, or cut her lines"><svg viewBox="0 0 30 30"><path d="M15 27V10M15 10C10 12 5 9 4 4M15 10C20 12 25 9 26 4M15 10V3M4 4 3 8M4 4 8 5M26 4 27 8M26 4 22 5" fill="none" stroke-width="2.6" stroke-linecap="round"/><circle cx="15" cy="27" r="2"/></svg><span></span><em>Board them</em><kbd>E</kbd></button>
     <output id="prize" aria-label="Prize money"></output>
-    <button id="eye" aria-label="See through the captain's eyes" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12C6 5 18 5 22 12 18 19 6 19 2 12Z" /><circle cx="12" cy="12" r="3" /></svg><kbd data-k="eye">V</kbd></button>
-    <button id="lock" aria-label="Keep the view on the enemy ship" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 8V3H8M16 3H21V8M21 16V21H16M8 21H3V16" /><path d="M7 14H17L15.5 17H8.5ZM12 13V6L16.5 12Z" fill="currentColor" stroke="none" /></svg><kbd data-k="lock">Q</kbd></button>
+    <button id="eye" aria-label="See through the captain's eyes" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12C6 5 18 5 22 12 18 19 6 19 2 12Z" /><circle cx="12" cy="12" r="3" /></svg><kbd>V</kbd><small class="say">Change view</small></button>
+    <button id="lock" aria-label="Keep the view on the enemy ship" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 8V3H8M16 3H21V8M21 16V21H16M8 21H3V16" /><path d="M7 14H17L15.5 17H8.5ZM12 13V6L16.5 12Z" fill="currentColor" stroke="none" /></svg><kbd>Q</kbd><small class="say">Follow enemy</small></button>
     <button class="touch" id="port" aria-label="Turn to port"><svg viewBox="0 0 30 30"><path d="M20 4 8 15 20 26" /></svg></button>
     <button class="touch" id="starboard" aria-label="Turn to starboard"><svg viewBox="0 0 30 30"><path d="M10 4 22 15 10 26" /></svg></button>
     <button class="touch" id="more" aria-label="More sail"><svg viewBox="0 0 30 30"><path d="M4 20 15 8 26 20" /></svg></button>
@@ -820,9 +908,9 @@
     <div id="sides" role="img" aria-label="Men standing: ours, theirs"><span></span><div></div><span></span></div>
     <div id="life" role="img" aria-label="Your health"><b></b></div>
     <div id="blades">
-      <button id="cut" aria-label="Strike"><svg viewBox="0 0 30 30"><path d="M6 24C15 22 23 14 25 4 17 8 9 15 6 24Z" stroke="none"/><path d="M4 20 11 27M7 23 3 27" fill="none" stroke-width="2.8" stroke-linecap="round"/></svg><kbd data-k="cut">Space</kbd></button>
-      <button id="guard" aria-label="Parry"><svg viewBox="0 0 30 30"><path d="M5 25 25 5M5 5 25 25" fill="none" stroke-width="2.8" stroke-linecap="round"/><path d="M3 20 10 27M27 20 20 27" fill="none" stroke-width="2.4" stroke-linecap="round"/></svg><kbd data-k="guard">Shift</kbd></button>
-      <button id="shoot" aria-label="Pistol"><svg viewBox="0 0 30 30"><path d="M2 9H24V7H28V13H16C14 14 13 16 12 18L10 26C9 28 4 27 4 24L7 15 2 13Z" stroke="none"/></svg><em></em><kbd data-k="shoot">F</kbd></button>
+      <button id="cut" aria-label="Strike"><svg viewBox="0 0 30 30"><path d="M6 24C15 22 23 14 25 4 17 8 9 15 6 24Z" stroke="none"/><path d="M4 20 11 27M7 23 3 27" fill="none" stroke-width="2.8" stroke-linecap="round"/></svg><kbd>Space</kbd><small class="say">Cut</small></button>
+      <button id="guard" aria-label="Parry"><svg viewBox="0 0 30 30"><path d="M5 25 25 5M5 5 25 25" fill="none" stroke-width="2.8" stroke-linecap="round"/><path d="M3 20 10 27M27 20 20 27" fill="none" stroke-width="2.4" stroke-linecap="round"/></svg><kbd>Shift</kbd><small class="say">Block</small></button>
+      <button id="shoot" aria-label="Pistol"><svg viewBox="0 0 30 30"><path d="M2 9H24V7H28V13H16C14 14 13 16 12 18L10 26C9 28 4 27 4 24L7 15 2 13Z" stroke="none"/></svg><em></em><kbd>F</kbd><small class="say">Pistol</small></button>
     </div>
     <div id="stick"><b></b></div>
   </div>
@@ -1249,6 +1337,7 @@
         hook.classList.toggle("on", !!h[24] || line < 0);
         hook.classList.toggle("hers", line < 0);
         hook.querySelector("span").textContent = h[47] + " : " + h[48];
+        hook.querySelector("em").textContent = line < 0 ? "Cut their ropes" : "Board them";
         seen.forEach((s, i) => s.classList.toggle("on", i < 3 ? i === h[26] : h[27] === 4));
         for (const [who, from] of [[0, 2], [1, 5]])
           bars[who].forEach((b, i) => {
@@ -1264,6 +1353,7 @@
         spin($("#wind"), h[13] + Math.PI); // points the way it blows, from the rim inward
         spin($("#at"), h[14]);
         shots.forEach((b, i) => b.setAttribute("aria-pressed", i === h[12]));
+        $("#kind i").textContent = ": " + ["round", "chain", "grape"][h[12]];
       }
 
       // ---- Keys, mouse and touch ----
@@ -1273,7 +1363,6 @@
       const aboard = () => NAMES[h[0]] === "board";
       let edge = 0; // the pointer rests at the side of the screen: keep turning
       let stick = null;
-      const learned = (k) => document.querySelectorAll(`[data-k="${k}"]`).forEach((e) => e.classList.add("done"));
       function helm() {
         const on = (...keys) => keys.some((k) => down.has(k));
         if (aboard()) {
@@ -1281,24 +1370,20 @@
           const guard = on("guard", "ShiftLeft", "ShiftRight");
           game.hold(on("ArrowRight") - on("ArrowLeft") + edge, guard);
           $("#guard").classList.toggle("on", guard);
-          if (guard) learned("guard");
           return;
         }
         const turn = on("KeyD", "ArrowRight", "starboard") - on("KeyA", "ArrowLeft", "port");
         game.hold(conning() ? edge : 0, false);
         game.steer(turn, on("KeyW", "ArrowUp", "more") - on("KeyS", "ArrowDown", "less"));
-        if (turn) learned("turn");
       }
       function fire() {
         game.fire();
-        learned("fire");
       }
-      const cut = () => (game.cut(), learned("cut"));
-      const shoot = () => (game.shoot(), learned("shoot"));
-      const hook = () => (game.hook(), learned("hook"));
+      const cut = () => game.cut();
+      const shoot = () => game.shoot();
+      const hook = () => game.hook();
       function pick(i) {
         game.load(i);
-        learned("shot");
       }
       function press() {
         sound.wake();
@@ -1329,7 +1414,6 @@
       $("#eye").onclick = (e) => {
         sound.wake();
         look(!view);
-        learned("eye");
         keep();
         e.currentTarget.blur();
       };
@@ -1341,7 +1425,6 @@
       $("#lock").onclick = (e) => {
         sound.wake();
         lock(!locked);
-        learned("lock");
         keep();
         e.currentTarget.blur();
       };
